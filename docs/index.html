@@ -290,6 +290,13 @@ tr.highlight-row td{background:rgba(245,158,11,.06);border-bottom:1px solid rgba
     <span class="nav-icon">📣</span> Marketing
   </button>
 
+  <button class="nav-item" onclick="setPage('operacoes')">
+    <span class="nav-icon">🏭</span> Operações
+  </button>
+  <button class="nav-sub-item" onclick="setPage('op-metas')">
+    <span class="nav-icon">🎯</span> Metas
+  </button>
+
   <button class="nav-item" onclick="setPage('rh')">
     <span class="nav-icon">👥</span> RH / DP
   </button>
@@ -1134,6 +1141,7 @@ function setPage(p){
   if(p==='contas-pagar' && typeof cpRender==='function') cpRender();
   if(p==='contas-receber' && typeof crRender==='function') crRender();
   if(p==='marketing' && typeof renderMarketing==='function') renderMarketing();
+  if(p==='operacoes'||p==='op-metas') opMetasRender(p);
   if(p==='rh' && typeof _rhRenderAll==='function') _rhRenderAll();
   if(p==='divida' && typeof fornRender==='function') fornRender();
   if(p.startsWith('mp-') && typeof mpRender==='function') mpRender(p);
@@ -6988,6 +6996,306 @@ window.mpRender=async function(page){
 };
 })();
 
+</script>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     OPERAÇÕES — PÁGINA MÃE (redirect para primeira sub-página)
+══════════════════════════════════════════════════════════════════════════ -->
+<div id="page-operacoes" class="page"></div>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     OPERAÇÕES > METAS
+══════════════════════════════════════════════════════════════════════════ -->
+<div id="page-op-metas" class="page">
+<style>
+/* ── Metas container ── */
+.op-metas-wrap{padding:4px 0 32px}
+.op-metas-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+.op-metas-title{font-size:22px;font-weight:700;color:#e2e8f0}
+.op-metas-title small{font-size:13px;color:#64748b;font-weight:400;margin-left:10px}
+/* ── filtros ── */
+.op-metas-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:24px}
+.op-sel{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e2e8f0;padding:8px 14px;font-size:13px;outline:none;cursor:pointer}
+.op-sel:focus{border-color:#38bdf8}
+/* ── tabs de cargo ── */
+.op-cargo-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.op-cargo-tab{padding:7px 16px;border-radius:20px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#94a3b8;font-size:12px;font-weight:600;cursor:pointer;transition:all .18s;white-space:nowrap}
+.op-cargo-tab:hover{border-color:#38bdf8;color:#38bdf8}
+.op-cargo-tab.active{background:rgba(56,189,248,.15);border-color:#38bdf8;color:#38bdf8}
+/* ── card de cargo ── */
+.op-cargo-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;overflow:hidden;margin-bottom:28px}
+.op-cargo-head{display:flex;align-items:center;gap:12px;padding:16px 22px;background:rgba(56,189,248,.07);border-bottom:1px solid rgba(255,255,255,.07)}
+.op-cargo-icon{font-size:22px}
+.op-cargo-name{font-size:16px;font-weight:700;color:#e2e8f0}
+/* ── tabela de metas ── */
+.op-tbl-wrap{overflow-x:auto}
+.op-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.op-tbl th{background:rgba(255,255,255,.04);color:#64748b;font-weight:600;padding:10px 14px;text-align:center;white-space:nowrap;border-bottom:1px solid rgba(255,255,255,.07);position:sticky;top:0;z-index:1}
+.op-tbl th.meta-col{text-align:left;min-width:220px}
+.op-tbl td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.04);color:#cbd5e1;text-align:center;white-space:nowrap;vertical-align:top}
+.op-tbl td.meta-col{text-align:left;color:#e2e8f0;font-weight:500;white-space:normal;min-width:220px}
+.op-tbl tr:last-child td{border-bottom:none}
+.op-tbl tr:hover td{background:rgba(255,255,255,.025)}
+/* ── célula editável ── */
+.op-cell{display:flex;align-items:center;justify-content:center;gap:4px;min-height:28px}
+.op-val{cursor:pointer;border-radius:6px;padding:3px 8px;background:rgba(255,255,255,.06);transition:background .15s;font-size:12px;min-width:60px;text-align:center;color:#94a3b8}
+.op-val:hover{background:rgba(56,189,248,.15);color:#38bdf8}
+.op-val.preenchido{background:rgba(34,197,94,.12);color:#4ade80}
+.op-val.alerta{background:rgba(234,179,8,.12);color:#facc15}
+.op-val.critico{background:rgba(239,68,68,.12);color:#f87171}
+.op-input-wrap{display:none}
+.op-input{background:rgba(15,23,42,.8);border:1.5px solid #38bdf8;border-radius:6px;color:#e2e8f0;padding:3px 8px;font-size:12px;width:90px;outline:none;text-align:center}
+/* ── modal de edição ── */
+.op-modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;align-items:center;justify-content:center}
+.op-modal-bg.open{display:flex}
+.op-modal{background:#1e2a3a;border:1px solid rgba(56,189,248,.3);border-radius:16px;padding:28px 32px;min-width:320px;max-width:480px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.op-modal h3{color:#e2e8f0;font-size:16px;font-weight:700;margin:0 0 6px}
+.op-modal p{color:#64748b;font-size:12px;margin:0 0 20px}
+.op-modal label{display:block;color:#94a3b8;font-size:12px;margin-bottom:4px}
+.op-modal input,.op-modal textarea,.op-modal select{width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:8px;color:#e2e8f0;padding:9px 12px;font-size:13px;outline:none;margin-bottom:14px;box-sizing:border-box}
+.op-modal textarea{resize:vertical;min-height:70px;font-family:inherit}
+.op-modal-btns{display:flex;gap:10px;justify-content:flex-end;margin-top:4px}
+.op-modal-btn{padding:8px 20px;border-radius:8px;border:none;font-size:13px;font-weight:600;cursor:pointer}
+.op-modal-cancel{background:rgba(255,255,255,.08);color:#94a3b8}
+.op-modal-save{background:#38bdf8;color:#0d0d1a}
+.op-modal-btn:hover{opacity:.85}
+/* ── legenda ── */
+.op-legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.op-legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:#64748b}
+.op-legend-dot{width:10px;height:10px;border-radius:3px}
+</style>
+
+<div class="op-metas-wrap">
+  <div class="op-metas-header">
+    <div class="op-metas-title">
+      🎯 Metas Operacionais <small>2027</small>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <select class="op-sel" id="opMetasMes" onchange="opMetasRenderTable()">
+        <option value="0">Todos os meses</option>
+        <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+        <option value="3">Março</option><option value="4">Abril</option>
+        <option value="5">Maio</option><option value="6">Junho</option>
+        <option value="7">Julho</option><option value="8">Agosto</option>
+        <option value="9">Setembro</option><option value="10">Outubro</option>
+        <option value="11">Novembro</option><option value="12">Dezembro</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="op-legend">
+    <div class="op-legend-item"><div class="op-legend-dot" style="background:rgba(34,197,94,.5)"></div>Meta atingida</div>
+    <div class="op-legend-item"><div class="op-legend-dot" style="background:rgba(234,179,8,.5)"></div>Em atenção</div>
+    <div class="op-legend-item"><div class="op-legend-dot" style="background:rgba(239,68,68,.5)"></div>Abaixo da meta</div>
+    <div class="op-legend-item"><div class="op-legend-dot" style="background:rgba(255,255,255,.1)"></div>Não preenchido</div>
+  </div>
+
+  <div class="op-cargo-tabs" id="opCargoTabs"></div>
+  <div id="opMetasCards"></div>
+</div>
+
+<!-- Modal de edição -->
+<div class="op-modal-bg" id="opMetaModal">
+  <div class="op-modal">
+    <h3 id="opModalTitle">Registrar resultado</h3>
+    <p id="opModalSub"></p>
+    <label>Resultado alcançado</label>
+    <input type="text" id="opModalVal" placeholder="Ex: 1,8% / Concluído / 92%">
+    <label>Status</label>
+    <select id="opModalStatus">
+      <option value="">— selecionar —</option>
+      <option value="ok">✅ Meta atingida</option>
+      <option value="atencao">⚠️ Em atenção</option>
+      <option value="critico">❌ Abaixo da meta</option>
+    </select>
+    <label>Observação (opcional)</label>
+    <textarea id="opModalObs" placeholder="Anotações, contexto..."></textarea>
+    <div class="op-modal-btns">
+      <button class="op-modal-btn op-modal-cancel" onclick="opModalClose()">Cancelar</button>
+      <button class="op-modal-btn op-modal-save" onclick="opModalSave()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+/* ═══════════════════════════════════════════════════════
+   DADOS — CARGOS E METAS
+═══════════════════════════════════════════════════════ */
+const CARGOS = [
+  {
+    id:'supervisor',
+    icon:'📦',
+    nome:'Supervisor de Operações / Estoque',
+    metas:[
+      {id:'envios',    label:'Envios incorretos',               ref:'≤ 3%',       tipo:'pct_inv'},
+      {id:'limpeza',   label:'Limpeza e organização do espaço', ref:'Concluído',  tipo:'bool'},
+      {id:'ponto',     label:'Folha de ponto da equipe',         ref:'Concluído',  tipo:'bool'},
+      {id:'assertiv',  label:'Assertividade do estoque',         ref:'Concluído',  tipo:'bool'},
+      {id:'trimestral',label:'Controle de estoque trimestral',   ref:'Trimestral', tipo:'bool'},
+    ]
+  },
+  {
+    id:'analista',
+    icon:'🛒',
+    nome:'Analista de Contas Marketplace',
+    metas:[
+      {id:'devolucoes', label:'Recuperação de devoluções',       ref:'≥ 90%',      tipo:'pct'},
+      {id:'reclamacoes',label:'Reclamações',                     ref:'< 1%',       tipo:'pct_inv'},
+      {id:'sla',        label:'SLA de resposta a clientes',      ref:'≤ 5 min',    tipo:'bool'},
+      {id:'anuncios',   label:'Criação/Edição de anúncios/dia',  ref:'≥ 10/dia',   tipo:'num'},
+    ]
+  },
+  {
+    id:'estoquista',
+    icon:'🗃️',
+    nome:'Estoquista',
+    metas:[
+      {id:'envios',   label:'Envios incorretos',                ref:'≤ 1,5%',     tipo:'pct_inv'},
+      {id:'limpeza',  label:'Limpeza e organização do espaço',  ref:'Concluído',  tipo:'bool'},
+      {id:'assertiv', label:'Assertividade do estoque',          ref:'Concluído',  tipo:'bool'},
+    ]
+  },
+  {
+    id:'vendedor',
+    icon:'🏪',
+    nome:'Vendedor — Frente de Loja',
+    metas:[
+      {id:'venda',   label:'Meta de venda loja física',         ref:'R$ meta',    tipo:'moeda'},
+      {id:'org',     label:'Organização, limpeza e reposição',  ref:'Concluído',  tipo:'bool'},
+      {id:'sla',     label:'SLA de resposta a clientes',        ref:'≤ 5 min',    tipo:'bool'},
+    ]
+  }
+];
+
+const MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const ANO=2027;
+
+/* storage key */
+const SKEY='op_metas_2027_v1';
+function loadData(){try{return JSON.parse(localStorage.getItem(SKEY)||'{}')}catch{return {}}}
+function saveData(d){try{localStorage.setItem(SKEY,JSON.stringify(d))}catch{}}
+
+let _data=loadData();
+let _cargoAtivo=CARGOS[0].id;
+let _editCtx=null;
+
+/* ═══════════════════════════════════════════════════════
+   RENDER PRINCIPAL
+═══════════════════════════════════════════════════════ */
+window.opMetasRender=function(page){
+  if(page==='operacoes'){setPage('op-metas');return;}
+  buildCargoTabs();
+  opMetasRenderTable();
+};
+
+function buildCargoTabs(){
+  const wrap=document.getElementById('opCargoTabs');
+  if(!wrap)return;
+  wrap.innerHTML=CARGOS.map(c=>`
+    <button class="op-cargo-tab${c.id===_cargoAtivo?' active':''}"
+            onclick="opSetCargo('${c.id}')">
+      ${c.icon} ${c.nome.split('/')[0].trim()}
+    </button>`).join('');
+}
+
+window.opSetCargo=function(id){
+  _cargoAtivo=id;
+  buildCargoTabs();
+  opMetasRenderTable();
+};
+
+window.opMetasRenderTable=function(){
+  const mesF=parseInt(document.getElementById('opMetasMes')?.value||'0');
+  const wrap=document.getElementById('opMetasCards');
+  if(!wrap)return;
+  const cargo=CARGOS.find(c=>c.id===_cargoAtivo);
+  if(!cargo){wrap.innerHTML='';return;}
+
+  const meses=mesF===0?MESES.map((_,i)=>i+1):[mesF];
+
+  /* cabeçalho */
+  const thMeses=meses.map(m=>`<th>${MESES[m-1]}</th>`).join('');
+
+  /* linhas */
+  const rows=cargo.metas.map(meta=>{
+    const cells=meses.map(m=>{
+      const key=`${cargo.id}_${meta.id}_${m}`;
+      const d=_data[key]||{};
+      const cls=d.status==='ok'?'preenchido':d.status==='atencao'?'alerta':d.status==='critico'?'critico':'';
+      const ico=d.status==='ok'?'✅':d.status==='atencao'?'⚠️':d.status==='critico'?'❌':'—';
+      const label=d.val?`<span title="${d.val}">${ico}</span>`:ico;
+      return `<td><div class="op-cell">
+        <span class="op-val ${cls}" onclick="opModalOpen('${cargo.id}','${meta.id}',${m})" title="${d.val||''}\n${d.obs||''}">${label}</span>
+      </div></td>`;
+    }).join('');
+    return `<tr>
+      <td class="meta-col">
+        <div style="font-weight:600;color:#e2e8f0">${meta.label}</div>
+        <div style="font-size:11px;color:#475569;margin-top:2px">Meta: ${meta.ref}</div>
+      </td>
+      ${cells}
+    </tr>`;
+  }).join('');
+
+  wrap.innerHTML=`
+    <div class="op-cargo-card">
+      <div class="op-cargo-head">
+        <span class="op-cargo-icon">${cargo.icon}</span>
+        <span class="op-cargo-name">${cargo.nome}</span>
+      </div>
+      <div class="op-tbl-wrap">
+        <table class="op-tbl">
+          <thead><tr><th class="meta-col">Meta</th>${thMeses}</tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+};
+
+/* ═══════════════════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════════════════ */
+window.opModalOpen=function(cargoId,metaId,mes){
+  const cargo=CARGOS.find(c=>c.id===cargoId);
+  const meta=cargo?.metas.find(m=>m.id===metaId);
+  if(!meta)return;
+  _editCtx={cargoId,metaId,mes};
+  const key=`${cargoId}_${metaId}_${mes}`;
+  const d=_data[key]||{};
+  document.getElementById('opModalTitle').textContent=`${MESES[mes-1]}/${ANO} — ${meta.label}`;
+  document.getElementById('opModalSub').textContent=`${cargo.nome} · Meta: ${meta.ref}`;
+  document.getElementById('opModalVal').value=d.val||'';
+  document.getElementById('opModalStatus').value=d.status||'';
+  document.getElementById('opModalObs').value=d.obs||'';
+  document.getElementById('opMetaModal').classList.add('open');
+  setTimeout(()=>document.getElementById('opModalVal').focus(),80);
+};
+
+window.opModalClose=function(){
+  document.getElementById('opMetaModal').classList.remove('open');
+  _editCtx=null;
+};
+
+window.opModalSave=function(){
+  if(!_editCtx)return;
+  const {cargoId,metaId,mes}=_editCtx;
+  const key=`${cargoId}_${metaId}_${mes}`;
+  const val=document.getElementById('opModalVal').value.trim();
+  const status=document.getElementById('opModalStatus').value;
+  const obs=document.getElementById('opModalObs').value.trim();
+  if(!val&&!status){delete _data[key];}
+  else{_data[key]={val,status,obs,ts:Date.now()};}
+  saveData(_data);
+  opModalClose();
+  opMetasRenderTable();
+};
+
+/* fechar modal clicando fora */
+document.getElementById('opMetaModal')?.addEventListener('click',function(e){
+  if(e.target===this)opModalClose();
+});
+})();
 </script>
 </body>
 </html>
