@@ -6538,20 +6538,26 @@ function lerPlanilha(arquivo, empresa, callback){
       if(hIdx<0){ alert('Planilha inválida: coluna "N.º de venda" não encontrada.'); return; }
 
       // Mapear colunas pelo nome — robusto a merged cells e versões diferentes do ML
+      // Usa firstOf() pois 'Unidades' e 'Estado' aparecem múltiplas vezes no header ML
       const hdr = raw[hIdx];
-      const col = {};
-      hdr.forEach((v,i)=>{ const k=String(v||'').trim(); if(k) col[k]=i; });
+      function firstOf(...names){
+        for(const name of names){
+          const i = hdr.findIndex(v=>String(v||'').trim()===name);
+          if(i>=0) return i;
+        }
+        return -1;
+      }
       const C = {
-        id:       col['N.º de venda']       ?? 0,
-        data:     col['Data de venda']       ?? 1,
-        estado:   col['Estado']              ?? 3,
-        unidades: col['Unidades']            ?? 7,
-        receita:  col['Receita por produtos (BRL)'] ?? 8,
-        sku:      col['SKU']                 ?? 23,
-        mlb:      col['# de anúncio']        ?? 24,
-        titulo:   col['Título do anúncio']   ?? 25,
-        variacao: col['Variação']            ?? 26,
-        preco:    col['Preço unitário de venda do anúncio (BRL)'] ?? 27,
+        id:       firstOf('N.º de venda')       ?? 0,
+        data:     firstOf('Data de venda')       ?? 1,
+        estado:   firstOf('Estado')              ?? 3,
+        unidades: firstOf('Unidades')            ?? 7,
+        receita:  firstOf('Receita por produtos (BRL)') ?? 8,
+        sku:      firstOf('SKU')                 ?? 23,
+        mlb:      firstOf('# de anúncio')        ?? 24,
+        titulo:   firstOf('Título do anúncio')   ?? 25,
+        variacao: firstOf('Variação')            ?? 26,
+        preco:    firstOf('Preço unitário de venda do anúncio (BRL)') ?? 27,
       };
 
       const rows = [];
