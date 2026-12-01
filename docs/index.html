@@ -7170,28 +7170,55 @@ function renderEmpresaContent(emp, filtDe, filtAte){
     }
     return false;
   }
-  const nfsParaCancelar = nfsAtivas.filter(nf=>nfBateML(nf));
+  const nfsParaCancelarTodas = nfsAtivas.filter(nf=>nfBateML(nf));
 
-  /* Baixadas */
-  const nfsBaixadas  = nfsAtivas.filter(nf=>baixadas[nf.num]);
-  const nfsPendentes = nfsAtivas.filter(nf=>!baixadas[nf.num]);
-
-  /* Totalizadores de valor */
-  const fmtVal = v => 'R$ '+v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
-  const vlBaixadas    = nfsBaixadas.reduce((s,n)=>s+n.valor,0);
-  const vlParaCancelar= nfsParaCancelar.reduce((s,n)=>s+n.valor,0);
+  /* Baixadas (todas, sem filtro) */
+  const nfsBaixadasTodas = nfsAtivas.filter(nf=>baixadas[nf.num]);
 
   const empNome = CNF_EMPRESAS.find(e=>e.k===emp).nome;
+  const fmtVal  = v => 'R$ '+v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+
+  /* ── FILTRO DE DATA — calculado ANTES dos cards ── */
+  function parseDDMMYYYY(s){
+    if(!s) return null;
+    const m = s.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+    return m ? new Date(+m[3], +m[2]-1, +m[1]) : null;
+  }
+  const todasDatas = nfsDados.map(n=>parseDDMMYYYY(n.data)).filter(Boolean);
+  const dtMinGlobal = todasDatas.length ? todasDatas.reduce((a,b)=>a<b?a:b) : null;
+  const dtMaxGlobal = todasDatas.length ? todasDatas.reduce((a,b)=>a>b?a:b) : null;
+  const fmtISO = d => d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` : '';
+
+  /* Usa valores passados pelo filtro ou o intervalo completo na primeira renderização */
+  const deVal  = filtDe  || fmtISO(dtMinGlobal);
+  const ateVal = filtAte || fmtISO(dtMaxGlobal);
+
+  function nfPassaFiltro(nf){
+    if(!deVal && !ateVal) return true;
+    const dt = parseDDMMYYYY(nf.data);
+    if(!dt) return true;
+    if(deVal  && dt < new Date(deVal+'T00:00:00'))  return false;
+    if(ateVal && dt > new Date(ateVal+'T23:59:59')) return false;
+    return true;
+  }
+
+  /* Listas filtradas — usadas em TODOS os cards e tabelas */
+  const nfsAtivas2       = nfsAtivas.filter(nfPassaFiltro);
+  const nfsParaCancelar2 = nfsParaCancelarTodas.filter(nfPassaFiltro);
+  const nfsBaixadas2     = nfsBaixadasTodas.filter(nfPassaFiltro);
+
+  const vlParaCancelar = nfsParaCancelar2.reduce((s,n)=>s+n.valor,0);
+  const vlBaixadas     = nfsBaixadas2.reduce((s,n)=>s+n.valor,0);
 
   let h = '';
 
-  /* ── CARDS RESUMO ── */
+  /* ── CARDS RESUMO (já com valores filtrados) ── */
   h+=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px">`;
   const cards = [
-    {label:'NFs no relatório',        val:nfsDados.length,        sub:null,                cor:'#60a5fa'},
-    {label:'NFs ativas',              val:nfsAtivas.length,       sub:null,                cor:'#fbbf24'},
-    {label:'A cancelar (cruzamento)', val:nfsParaCancelar.length, sub:fmtVal(vlParaCancelar), cor:'#f87171'},
-    {label:'Já baixadas no Bling',    val:nfsBaixadas.length,     sub:fmtVal(vlBaixadas),  cor:'#4ade80'},
+    {label:'NFs no relatório',        val:nfsDados.length,         sub:null,                   cor:'#60a5fa'},
+    {label:'NFs ativas',              val:nfsAtivas2.length,       sub:null,                   cor:'#fbbf24'},
+    {label:'A cancelar (cruzamento)', val:nfsParaCancelar2.length, sub:fmtVal(vlParaCancelar), cor:'#f87171'},
+    {label:'Já baixadas no Bling',    val:nfsBaixadas2.length,     sub:fmtVal(vlBaixadas),     cor:'#4ade80'},
   ];
   for(const c of cards){
     h+=`<div style="background:${c.cor}10;border:1px solid ${c.cor}30;border-radius:12px;padding:16px 20px">
@@ -7203,6 +7230,7 @@ function renderEmpresaContent(emp, filtDe, filtAte){
   h+=`</div>`;
 
   /* ── IMPORTAR RELATÓRIO BLING ── */
+  const totalValor = nfsDados.reduce((s,n)=>s+n.valor,0);
   h+=`<div style="background:#1a1a2e;border:1px solid #333;border-radius:14px;padding:20px;margin-bottom:24px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
       <div>
@@ -7238,54 +7266,25 @@ function renderEmpresaContent(emp, filtDe, filtAte){
     return h;
   }
 
-  /* ── FILTRO DE DATA ── */
-  /* Extrai datas das NFs no formato DD/MM/YYYY para ordenar/filtrar */
-  function parseDDMMYYYY(s){
-    if(!s) return null;
-    const m = s.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-    return m ? new Date(+m[3], +m[2]-1, +m[1]) : null;
-  }
-  const todasDatas = nfsDados.map(n=>parseDDMMYYYY(n.data)).filter(Boolean);
-  const dtMin = todasDatas.length ? todasDatas.reduce((a,b)=>a<b?a:b) : null;
-  const dtMax = todasDatas.length ? todasDatas.reduce((a,b)=>a>b?a:b) : null;
-  const fmtISO = d => d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` : '';
+  /* ── BARRA DE FILTRO DE DATA ── */
   const filtId = `cnf-filt-${emp}`;
   h+=`<div style="background:#1a1a2e;border:1px solid #333;border-radius:12px;padding:14px 20px;margin-bottom:20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
     <span style="font-size:13px;font-weight:700;color:#aaa">📅 Filtrar por data:</span>
     <label style="font-size:12px;color:#666">De
-      <input type="date" id="${filtId}-de" value="${fmtISO(dtMin)}"
+      <input type="date" id="${filtId}-de" value="${deVal}"
         style="margin-left:6px;background:#0d0d1a;border:1px solid #333;color:#fff;border-radius:6px;padding:4px 8px;font-size:13px"
         onchange="cnfAplicarFiltro('${emp}')">
     </label>
     <label style="font-size:12px;color:#666">Até
-      <input type="date" id="${filtId}-ate" value="${fmtISO(dtMax)}"
+      <input type="date" id="${filtId}-ate" value="${ateVal}"
         style="margin-left:6px;background:#0d0d1a;border:1px solid #333;color:#fff;border-radius:6px;padding:4px 8px;font-size:13px"
         onchange="cnfAplicarFiltro('${emp}')">
     </label>
-    <button onclick="document.getElementById('${filtId}-de').value='${fmtISO(dtMin)}';document.getElementById('${filtId}-ate').value='${fmtISO(dtMax)}';cnfAplicarFiltro('${emp}')"
+    <button onclick="cnfAplicarFiltro('${emp}','${fmtISO(dtMinGlobal)}','${fmtISO(dtMaxGlobal)}')"
       style="background:#33333380;border:1px solid #444;color:#aaa;padding:4px 12px;border-radius:6px;cursor:pointer;font-size:12px">
-      Limpar
+      Limpar filtro
     </button>
-    <span id="${filtId}-info" style="font-size:12px;color:#60a5fa;margin-left:auto"></span>
   </div>`;
-
-  /* Aplica filtro de data nas listas — usa parâmetros passados ou lê do DOM como fallback */
-  const deVal  = filtDe  || (document.getElementById(filtId+'-de')  ? document.getElementById(filtId+'-de').value  : '');
-  const ateVal = filtAte || (document.getElementById(filtId+'-ate') ? document.getElementById(filtId+'-ate').value : '');
-
-  function nfPassaFiltro(nf){
-    if(!deVal && !ateVal) return true;
-    const dt = parseDDMMYYYY(nf.data);
-    if(!dt) return true;
-    if(deVal  && dt < new Date(deVal+'T00:00:00'))  return false;
-    if(ateVal && dt > new Date(ateVal+'T23:59:59')) return false;
-    return true;
-  }
-
-  /* Filtra TODAS as listas respeitando o filtro de data */
-  const nfsAtivas2       = nfsAtivas.filter(nfPassaFiltro);
-  const nfsParaCancelar2 = nfsParaCancelar.filter(nfPassaFiltro);
-  const nfsBaixadas2     = nfsBaixadas.filter(nfPassaFiltro);
 
   /* ── NFs A CANCELAR — cruzamento por nome do comprador ── */
   if(nfsParaCancelar2.length>0){
@@ -7382,10 +7381,10 @@ function renderEmpresaContent(emp, filtDe, filtAte){
 }
 
 /* ── Aplica filtro de data re-renderizando o conteúdo da empresa ativa ── */
-window.cnfAplicarFiltro = function(emp){
+window.cnfAplicarFiltro = function(emp, forceDe, forceAte){
   const filtId = 'cnf-filt-'+emp;
-  const deVal  = (document.getElementById(filtId+'-de')  || {}).value  || '';
-  const ateVal = (document.getElementById(filtId+'-ate') || {}).value || '';
+  const deVal  = forceDe  !== undefined ? forceDe  : (document.getElementById(filtId+'-de')  || {}).value  || '';
+  const ateVal = forceAte !== undefined ? forceAte : (document.getElementById(filtId+'-ate') || {}).value || '';
   const el = document.getElementById('cnf-content-'+emp);
   if(el) el.innerHTML = renderEmpresaContent(emp, deVal, ateVal);
 };
