@@ -7188,9 +7188,9 @@ function renderEmpresaContent(emp, filtDe, filtAte){
   const dtMaxGlobal = todasDatas.length ? todasDatas.reduce((a,b)=>a>b?a:b) : null;
   const fmtISO = d => d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` : '';
 
-  /* Usa valores passados pelo filtro ou o intervalo completo na primeira renderização */
-  const deVal  = filtDe  || fmtISO(dtMinGlobal);
-  const ateVal = filtAte || fmtISO(dtMaxGlobal);
+  /* Usa valores passados pelo filtro — sem valor = sem filtro (mostra tudo) */
+  const deVal  = filtDe  !== undefined ? filtDe  : '';
+  const ateVal = filtAte !== undefined ? filtAte : '';
 
   function nfPassaFiltro(nf){
     if(!deVal && !ateVal) return true;
@@ -7279,7 +7279,7 @@ function renderEmpresaContent(emp, filtDe, filtAte){
         style="margin-left:6px;background:#0d0d1a;border:1px solid #333;color:#fff;border-radius:6px;padding:4px 8px;font-size:13px"
         onchange="cnfAplicarFiltro('${emp}')">
     </label>
-    <button onclick="cnfAplicarFiltro('${emp}','${fmtISO(dtMinGlobal)}','${fmtISO(dtMaxGlobal)}')"
+    <button onclick="cnfAplicarFiltro('${emp}','','')"
       style="background:#33333380;border:1px solid #444;color:#aaa;padding:4px 12px;border-radius:6px;cursor:pointer;font-size:12px">
       Limpar filtro
     </button>
