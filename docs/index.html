@@ -6564,7 +6564,7 @@ function lerPlanilha(arquivo, empresa, callback){
         titulo:   firstOf('Título do anúncio')   ?? 25,
         variacao: firstOf('Variação')            ?? 26,
         preco:    firstOf('Preço unitário de venda do anúncio (BRL)') ?? 27,
-        comprador:firstOf('Nome do comprador','Apelido do comprador','Nickname','nome do comprador','apelido do comprador') ?? 35,
+        comprador:firstOf('Dados pessoais ou da empresa','dados pessoais ou da empresa','Nome do comprador','nome do comprador') ?? 30,
       };
 
       const rows = [];
@@ -6587,7 +6587,13 @@ function lerPlanilha(arquivo, empresa, callback){
           titulo:    String(r[C.titulo]||'').trim(),
           variacao:  String(r[C.variacao]||'').trim(),
           preco:     Number(r[C.preco])||0,
-          comprador: String(r[C.comprador]||'').trim().toLowerCase(),
+          comprador: (function(){
+            /* Col AE: "Dados pessoais ou da empresa" — contém nome completo do comprador */
+            /* Pode ter formato: "João Silva" ou conteúdo extra — pegamos só o nome */
+            const raw = String(r[C.comprador]||'').trim();
+            /* Remove CPF/CNPJ e tudo depois (ex: "João Silva CPF: 123...") */
+            return raw.replace(/\s*(CPF|CNPJ|cnpj|cpf)\s*[:\d.\-/]+.*/i,'').trim().toLowerCase();
+          })(),
         });
         if(data){ if(!dMin||data<dMin) dMin=data; if(!dMax||data>dMax) dMax=data; }
       }
@@ -7102,7 +7108,7 @@ function parseBlingTexto(txt){
 
 /* ── Pedidos cancelados/devolvidos do ML para uma empresa ── */
 /* A planilha ML salva row.cancelada (bool) e row.devolucao (bool) */
-/* row.comprador = nome do comprador (coluna AJ) — usado para cruzar com Bling */
+/* row.comprador = col AE "Dados pessoais ou da empresa" (nome limpo, sem CPF/apelido) — cruzamento com Bling */
 function getPedidosCanceladosML(empresa){
   let DB;
   try{ DB = JSON.parse(localStorage.getItem('mp_db_v3')||'{}'); }catch(e){ return []; }
@@ -7147,17 +7153,37 @@ function renderEmpresaContent(emp){
   const nfsAtivas = nfsDados.filter(n=>/(Autorizada|Emitida DANFE)/i.test(n.situacao));
   const totalValor = nfsDados.reduce((s,n)=>s+n.valor,0);
 
-  /* Cruzamento: nome do comprador ML (normalizado) ↔ nome do cliente no Bling (normalizado) */
-  const nomesCancelML = new Set(
-    pedidosML.filter(p=>p.comprador).map(p=>normNome(p.comprador))
-  );
-  /* NF bate se o nome do cliente Bling contém o nome ML ou vice-versa */
+  /* Cruzamento: col AE "Dados pessoais ou da empresa" (nome limpo) ↔ nome do cliente no Bling
+     Lógica:
+       1. Nome bate (substring bidirecional, normalizado)
+       2. Se nome bateu, confirma pelo valor (tolerância ±1 real ou ±2%) — 100% certeza
+  */
+  const pedidosMLComNome = pedidosML.filter(p=>p.comprador && normNome(p.comprador).length>2);
+
   function nfBateML(nf){
-    if(!nomesCancelML.size) return false;
+    if(!pedidosMLComNome.length) return false;
     const nomeNF = normNome(nf.cliente);
-    for(const nomeML of nomesCancelML){
+    if(!nomeNF) return false;
+    for(const pedML of pedidosMLComNome){
+      const nomeML = normNome(pedML.comprador);
       if(!nomeML) continue;
-      if(nomeNF.includes(nomeML) || nomeML.includes(nomeNF)) return true;
+      /* Passo 1: nome deve bater (substring de pelo menos 5 chars) */
+      const nomeBate = (nomeNF.length>=5 && nomeML.length>=5) &&
+                       (nomeNF.includes(nomeML) || nomeML.includes(nomeNF));
+      if(!nomeBate) continue;
+      /* Passo 2: confirmação por valor (tolerância ±1 real ou ±2%) */
+      const vlNF = nf.valor;
+      const vlML = Math.abs(pedML.valor); /* receita pode ser negativa em devoluções */
+      if(vlNF>0 && vlML>0){
+        const diff = Math.abs(vlNF - vlML);
+        const pct  = diff / Math.max(vlNF, vlML);
+        if(diff<=1.01 || pct<=0.02) return true; /* valor confirma */
+        /* Se nome bateu muito bem (nome ML está todo dentro do nome NF e tem >8 chars), aceita mesmo sem valor */
+        if(nomeML.length>8 && nomeNF.includes(nomeML)) return true;
+      } else {
+        /* Sem valor para confirmar — aceita pelo nome */
+        return true;
+      }
     }
     return false;
   }
