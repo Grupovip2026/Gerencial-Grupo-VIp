@@ -7238,13 +7238,66 @@ function renderEmpresaContent(emp){
     return h;
   }
 
+  /* ── FILTRO DE DATA ── */
+  /* Extrai datas das NFs no formato DD/MM/YYYY para ordenar/filtrar */
+  function parseDDMMYYYY(s){
+    if(!s) return null;
+    const m = s.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+    return m ? new Date(+m[3], +m[2]-1, +m[1]) : null;
+  }
+  const todasDatas = nfsDados.map(n=>parseDDMMYYYY(n.data)).filter(Boolean);
+  const dtMin = todasDatas.length ? todasDatas.reduce((a,b)=>a<b?a:b) : null;
+  const dtMax = todasDatas.length ? todasDatas.reduce((a,b)=>a>b?a:b) : null;
+  const fmtISO = d => d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` : '';
+  const filtId = `cnf-filt-${emp}`;
+  h+=`<div style="background:#1a1a2e;border:1px solid #333;border-radius:12px;padding:14px 20px;margin-bottom:20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+    <span style="font-size:13px;font-weight:700;color:#aaa">📅 Filtrar por data:</span>
+    <label style="font-size:12px;color:#666">De
+      <input type="date" id="${filtId}-de" value="${fmtISO(dtMin)}"
+        style="margin-left:6px;background:#0d0d1a;border:1px solid #333;color:#fff;border-radius:6px;padding:4px 8px;font-size:13px"
+        onchange="cnfAplicarFiltro('${emp}')">
+    </label>
+    <label style="font-size:12px;color:#666">Até
+      <input type="date" id="${filtId}-ate" value="${fmtISO(dtMax)}"
+        style="margin-left:6px;background:#0d0d1a;border:1px solid #333;color:#fff;border-radius:6px;padding:4px 8px;font-size:13px"
+        onchange="cnfAplicarFiltro('${emp}')">
+    </label>
+    <button onclick="document.getElementById('${filtId}-de').value='${fmtISO(dtMin)}';document.getElementById('${filtId}-ate').value='${fmtISO(dtMax)}';cnfAplicarFiltro('${emp}')"
+      style="background:#33333380;border:1px solid #444;color:#aaa;padding:4px 12px;border-radius:6px;cursor:pointer;font-size:12px">
+      Limpar
+    </button>
+    <span id="${filtId}-info" style="font-size:12px;color:#60a5fa;margin-left:auto"></span>
+  </div>`;
+
+  /* Aplica filtro de data nas listas */
+  function nfPassaFiltro(nf){
+    const deEl  = document.getElementById(filtId+'-de');
+    const ateEl = document.getElementById(filtId+'-ate');
+    if(!deEl||!ateEl) return true;
+    const deVal  = deEl.value;
+    const ateVal = ateEl.value;
+    if(!deVal && !ateVal) return true;
+    const dt = parseDDMMYYYY(nf.data);
+    if(!dt) return true;
+    if(deVal  && dt < new Date(deVal+'T00:00:00'))  return false;
+    if(ateVal && dt > new Date(ateVal+'T23:59:59')) return false;
+    return true;
+  }
+
+  /* Filtra as listas respeitando o filtro de data */
+  const nfsAtivas2       = nfsAtivas.filter(nfPassaFiltro);
+  const nfsParaCancelar2 = nfsParaCancelar.filter(nfPassaFiltro);
+  const nfsBaixadas2     = nfsBaixadas.filter(nfPassaFiltro);
+
   /* ── NFs A CANCELAR — cruzamento por nome do comprador ── */
-  if(nfsParaCancelar.length>0){
-    const pendCruz = nfsParaCancelar.filter(nf=>!baixadas[nf.num]);
+  if(nfsParaCancelar2.length>0){
+    const pendCruz = nfsParaCancelar2.filter(nf=>!baixadas[nf.num]);
+    const vlCruz2  = nfsParaCancelar2.reduce((s,n)=>s+n.valor,0);
     h+=`<div style="background:#1a1a2e;border:1px solid #ef444450;border-radius:14px;overflow:hidden;margin-bottom:20px">
       <div style="padding:12px 20px;border-bottom:1px solid #2a2a3e;display:flex;align-items:center;justify-content:space-between;background:#ef444410">
         <span style="font-size:15px;font-weight:700;color:#ef4444">🔴 NFs a Cancelar no Bling
           <span style="background:#ef4444;color:#fff;border-radius:20px;padding:2px 10px;font-size:12px;margin-left:8px">${pendCruz.length} pendentes</span>
+          <span style="color:#fca5a5;font-size:13px;margin-left:10px">${fmtVal(vlCruz2)}</span>
         </span>
         <span style="color:#888;font-size:12px">Cruzamento: nome do comprador ML ↔ cliente Bling</span>
       </div>
@@ -7257,7 +7310,7 @@ function renderEmpresaContent(emp){
           <th style="padding:9px 14px;text-align:center">Status</th>
           <th style="padding:9px 14px;text-align:center">Ação</th>
         </tr></thead><tbody>`;
-    for(const nf of nfsParaCancelar){
+    for(const nf of nfsParaCancelar2){
       const isB = !!baixadas[nf.num];
       h+=`<tr style="border-top:1px solid #1e1e2e;background:${isB?'transparent':'#1a000020'}">
         <td style="padding:9px 14px;font-weight:700;color:#fff;font-family:monospace">${nf.num}</td>
@@ -7288,14 +7341,15 @@ function renderEmpresaContent(emp){
   }
 
   /* ── TODAS AS NFs ATIVAS (referência completa, colapsável) ── */
-  if(nfsAtivas.length>0){
-    const temCruz = nfsParaCancelar.length>0;
+  if(nfsAtivas2.length>0){
+    const temCruz = nfsParaCancelar2.length>0;
+    const vlAtivas2 = nfsAtivas2.reduce((s,n)=>s+n.valor,0);
     h+=`<div style="background:#1a1a2e;border:1px solid #333;border-radius:14px;overflow:hidden;margin-bottom:24px">
       <div style="padding:12px 20px;border-bottom:1px solid #2a2a3e;display:flex;align-items:center;justify-content:space-between;cursor:${temCruz?'pointer':'default'}"
         ${temCruz?`onclick="const b=this.nextElementSibling;b.style.display=b.style.display==='none'?'block':'none'"`:''}
       >
         <span style="font-size:15px;font-weight:700">📋 Todas as NFs Ativas — ${empNome}
-          <span style="color:#666;font-size:13px;font-weight:400;margin-left:8px">${nfsAtivas.length} ativas</span>
+          <span style="color:#666;font-size:13px;font-weight:400;margin-left:8px">${nfsAtivas2.length} ativas · ${fmtVal(vlAtivas2)}</span>
         </span>
         ${temCruz?`<span style="color:#555;font-size:12px">▼ expandir</span>`:''}
       </div>
@@ -7308,9 +7362,9 @@ function renderEmpresaContent(emp){
           <th style="padding:9px 14px;text-align:right">Valor</th>
           <th style="padding:9px 14px;text-align:center">Ação</th>
         </tr></thead><tbody>`;
-    for(const nf of nfsAtivas){
+    for(const nf of nfsAtivas2){
       const isB   = !!baixadas[nf.num];
-      const isCruz= nfsParaCancelar.some(x=>x.num===nf.num);
+      const isCruz= nfsParaCancelar2.some(x=>x.num===nf.num);
       h+=`<tr style="border-top:1px solid #1e1e2e${isB?';opacity:.5':''}${isCruz?';background:#ef444408':''}">
         <td style="padding:8px 14px;font-weight:700;color:${isB?'#4ade80':isCruz?'#fca5a5':'#fff'};font-family:monospace">${nf.num}${isCruz?' 🔴':''}</td>
         <td style="padding:8px 14px;color:#aaa;font-size:13px">${nf.data}</td>
@@ -7328,6 +7382,12 @@ function renderEmpresaContent(emp){
 
   return h;
 }
+
+/* ── Aplica filtro de data re-renderizando o conteúdo da empresa ativa ── */
+window.cnfAplicarFiltro = function(emp){
+  const el = document.getElementById('cnf-content-'+emp);
+  if(el) el.innerHTML = renderEmpresaContent(emp);
+};
 
 /* ── Render principal da página com abas por empresa ── */
 function renderCancelNF(){
@@ -7358,9 +7418,9 @@ function renderCancelNF(){
   h+=`</div>`;
 
   /* ── CONTEÚDO DA EMPRESA ATIVA ── */
-  h+=`<div style="background:#111118;border:1px solid #2a2a3e;border-top:none;border-radius:0 0 12px 12px;padding:24px;margin-bottom:0">`;
-  h+=renderEmpresaContent(cnfEmpresaAtiva);
-  h+=`</div>`;
+  h+=`<div style="background:#111118;border:1px solid #2a2a3e;border-top:none;border-radius:0 0 12px 12px;padding:24px;margin-bottom:0">
+    <div id="cnf-content-${cnfEmpresaAtiva}">${renderEmpresaContent(cnfEmpresaAtiva)}</div>
+  </div>`;
 
   h+=`</div>`; /* fecha padding div */
   el.innerHTML = h;
