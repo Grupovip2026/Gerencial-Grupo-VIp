@@ -6648,8 +6648,7 @@ function calcCurvaABC(skus, crit){
 /* ── UI ── */
 function btnImportar(empresa, pagina){
   const emp=EMPRESAS.find(e=>e.k===empresa)||EMPRESAS[0];
-  return `<label class="mp-import-btn"
-    style="background:${emp.cor}22;border:1px solid ${emp.cor}44;color:${emp.cor};padding:6px 14px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px">
+  return `<label style="background:${emp.cor};color:#fff;padding:8px 18px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:8px;letter-spacing:.3px;box-shadow:0 2px 8px ${emp.cor}44;transition:opacity .15s" onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
     📥 Importar planilha ${emp.nome}
     <input type="file" accept=".xlsx,.xls" style="display:none"
       onchange="mpImportar(event,'${empresa}','${pagina}')">
@@ -6657,12 +6656,14 @@ function btnImportar(empresa, pagina){
 }
 
 function tabsEmpresa(pagina){
-  return `<div class="tabs">${EMPRESAS.map(e=>{
+  return `<div style="display:flex;gap:6px;margin-bottom:20px;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:0">${EMPRESAS.map(e=>{
     const sems = semanasEmpresa(e.k);
-    const info = sems.length ? ` (${sems.length} sem.)` : '';
-    return `<button class="tab${mpEmpresa===e.k?' active-'+e.k.toLowerCase():''}"
-      style="${mpEmpresa===e.k?'border-bottom:2px solid '+(EMPRESAS.find(x=>x.k===e.k)||{cor:'#fff'}).cor+';color:'+(EMPRESAS.find(x=>x.k===e.k)||{cor:'#fff'}).cor:''}"
-      onclick="mpSetConta('${e.k}','${pagina}')">${e.nome}<span style="font-size:10px;opacity:.5">${info}</span></button>`;
+    const cor = (EMPRESAS.find(x=>x.k===e.k)||{cor:'#aaa'}).cor;
+    const ativo = mpEmpresa===e.k;
+    const badge = sems.length ? `<span style="background:${ativo?cor+'33':'rgba(255,255,255,.07)'};color:${ativo?cor:'#666'};font-size:10px;font-weight:700;padding:1px 6px;border-radius:20px;margin-left:6px">${sems.length}</span>` : '';
+    return `<button onclick="mpSetConta('${e.k}','${pagina}')"
+      style="background:none;border:none;border-bottom:3px solid ${ativo?cor:'transparent'};color:${ativo?cor:'#666'};padding:10px 20px;cursor:pointer;font-size:14px;font-weight:${ativo?700:500};transition:color .15s;margin-bottom:-1px;display:flex;align-items:center"
+      onmouseover="if(!${ativo})this.style.color='#aaa'" onmouseout="if(!${ativo})this.style.color='#666'">${e.nome}${badge}</button>`;
   }).join('')}</div>`;
 }
 
@@ -6683,15 +6684,22 @@ function renderABC(){
   const emp=EMPRESAS.find(e=>e.k===mpEmpresa)||EMPRESAS[0];
   const sems=semanasEmpresa(mpEmpresa);
 
-  let h=`<div class="mp-head">
-    <div>
-      <h2 style="color:${emp.cor}">📈 Curva ABC — ${emp.nome}</h2>
-      <p style="color:#888;font-size:12px">Acumulado de todas as semanas importadas (${sems.length} semana${sems.length!==1?'s':''} · vendas válidas)</p>
-    </div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      ${btnImportar(mpEmpresa,'mp-abc')}
-      ${sems.length?`<button onclick="mpLimpar('${mpEmpresa}','mp-abc')"
-        style="background:rgba(255,80,80,.1);border:1px solid rgba(255,80,80,.2);color:#f87171;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:11px">🗑 Limpar ${emp.nome}</button>`:''}
+  let h=`<div style="margin-bottom:24px">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+          <span style="font-size:22px">📈</span>
+          <h2 style="margin:0;font-size:22px;font-weight:800;color:${emp.cor}">Curva ABC</h2>
+          <span style="color:#555;font-size:20px;font-weight:300">|</span>
+          <span style="color:#ccc;font-size:18px;font-weight:600">${emp.nome}</span>
+        </div>
+        <p style="margin:0;color:#666;font-size:12px;padding-left:32px">Acumulado de todas as semanas importadas · ${sems.length} semana${sems.length!==1?'s':''} · vendas válidas</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
+        ${btnImportar(mpEmpresa,'mp-abc')}
+        ${sems.length?`<button onclick="mpLimpar('${mpEmpresa}','mp-abc')"
+          style="background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.25);color:#f87171;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px">🗑 Limpar</button>`:''}
+      </div>
     </div>
   </div>`;
   h += tabsEmpresa('mp-abc');
@@ -6716,18 +6724,25 @@ function renderABC(){
   });
   const fmtV=v=>st.abcCrit==='unidades'?N(v)+' un.':R$(v);
 
-  h+=`<div class="mp-tools" style="margin-bottom:16px">
-    <span style="font-size:12px;color:#888">Critério:</span>
-    <div class="mp-seg">
-      <button class="${st.abcCrit==='receita'?'on':''}" onclick="mpABC('crit','receita')">Faturamento</button>
-      <button class="${st.abcCrit==='unidades'?'on':''}" onclick="mpABC('crit','unidades')">Unidades</button>
+  h+=`<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px;padding:12px 16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:10px">
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:11px;color:#555;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Critério</span>
+      <div class="mp-seg">
+        <button class="${st.abcCrit==='receita'?'on':''}" onclick="mpABC('crit','receita')">Faturamento</button>
+        <button class="${st.abcCrit==='unidades'?'on':''}" onclick="mpABC('crit','unidades')">Unidades</button>
+      </div>
     </div>
-    <input type="text" placeholder="Buscar SKU ou produto…" value="${esc(st.abcBusca)}"
+    <div style="width:1px;height:24px;background:rgba(255,255,255,.08)"></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:11px;color:#555;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Classe</span>
+      <div class="mp-seg">
+        ${['todas','A','B','C'].map(c=>`<button class="${st.abcClasse===c?'on':''}" onclick="mpABC('classe','${c}')">${c==='todas'?'Todas':c}</button>`).join('')}
+      </div>
+    </div>
+    <div style="width:1px;height:24px;background:rgba(255,255,255,.08)"></div>
+    <input type="text" placeholder="🔍  Buscar SKU ou produto…" value="${esc(st.abcBusca)}"
       oninput="mpABC('busca',this.value)"
-      style="margin-left:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#fff;padding:5px 10px;border-radius:6px;font-size:12px;width:200px">
-    <div class="mp-seg" style="margin-left:8px">
-      ${['todas','A','B','C'].map(c=>`<button class="${st.abcClasse===c?'on':''}" onclick="mpABC('classe','${c}')">${c==='todas'?'Todas':c}</button>`).join('')}
-    </div>
+      style="flex:1;min-width:200px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#fff;padding:7px 12px;border-radius:7px;font-size:13px;outline:none">
   </div>`;
 
   h+=`<div class="mp-grid3" style="margin-bottom:20px">`;
@@ -6786,15 +6801,22 @@ function renderCompra(){
   const emp=EMPRESAS.find(e=>e.k===mpEmpresa)||EMPRESAS[0];
   const sems=semanasEmpresa(mpEmpresa);
 
-  let h=`<div class="mp-head">
-    <div>
-      <h2 style="color:${emp.cor}">🧾 Relatório de Compra — ${emp.nome}</h2>
-      <p style="color:#888;font-size:12px">Sugestão de reposição baseada nas vendas da semana selecionada</p>
-    </div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      ${btnImportar(mpEmpresa,'mp-compra')}
-      ${sems.length?`<button onclick="mpLimpar('${mpEmpresa}','mp-compra')"
-        style="background:rgba(255,80,80,.1);border:1px solid rgba(255,80,80,.2);color:#f87171;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:11px">🗑 Limpar</button>`:''}
+  let h=`<div style="margin-bottom:24px">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+          <span style="font-size:22px">🧾</span>
+          <h2 style="margin:0;font-size:22px;font-weight:800;color:${emp.cor}">Relatório de Compra</h2>
+          <span style="color:#555;font-size:20px;font-weight:300">|</span>
+          <span style="color:#ccc;font-size:18px;font-weight:600">${emp.nome}</span>
+        </div>
+        <p style="margin:0;color:#666;font-size:12px;padding-left:32px">Sugestão de reposição baseada nas vendas da semana selecionada</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
+        ${btnImportar(mpEmpresa,'mp-compra')}
+        ${sems.length?`<button onclick="mpLimpar('${mpEmpresa}','mp-compra')"
+          style="background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.25);color:#f87171;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px">🗑 Limpar</button>`:''}
+      </div>
     </div>
   </div>`;
   h += tabsEmpresa('mp-compra');
@@ -6803,16 +6825,17 @@ function renderCompra(){
 
   // Seletor de semanas
   if(mpSemanaIdx>=sems.length) mpSemanaIdx=0;
-  h+=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">
-    <span style="font-size:12px;color:#888;font-weight:600">Semana:</span>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">`;
+  h+=`<div style="margin-bottom:20px">
+    <div style="font-size:11px;color:#555;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Semana</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">`;
   sems.forEach((s,i)=>{
     const ativo=i===mpSemanaIdx;
     const nValid=s.rows.filter(r=>!r.cancelada&&!r.devolucao).length;
     const nDias=s.ini&&s.fim?Math.round((new Date(s.fim)-new Date(s.ini))/86400000)+1:7;
     h+=`<button onclick="mpCP('semana',${i})"
-      style="background:${ativo?emp.cor+'22':'rgba(255,255,255,.04)'};border:1px solid ${ativo?emp.cor+'66':'rgba(255,255,255,.1)'};color:${ativo?emp.cor:'#aaa'};padding:5px 12px;border-radius:7px;cursor:pointer;font-size:11px;font-weight:${ativo?700:400}">
-      ${s.ini} → ${s.fim} <span style="opacity:.6">(${nValid} vend. · ${nDias}d)</span>
+      style="background:${ativo?emp.cor+'18':'rgba(255,255,255,.03)'};border:2px solid ${ativo?emp.cor:'rgba(255,255,255,.08)'};color:${ativo?emp.cor:'#777'};padding:8px 16px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:${ativo?700:400};transition:all .15s;text-align:left">
+      <div style="font-weight:700;font-size:13px;margin-bottom:2px">${s.ini.slice(5)} → ${s.fim.slice(5)}</div>
+      <div style="font-size:10px;opacity:.7">${nValid} vendas · ${nDias}d</div>
     </button>`;
   });
   h+=`</div></div>`;
@@ -6831,20 +6854,29 @@ function renderCompra(){
     &nbsp;· Importado em: ${semAtual.importadoEm}
   </div>`;
 
-  h+=`<div class="mp-tools" style="margin-bottom:16px">
-    <input type="text" placeholder="Buscar SKU ou produto…" value="${esc(st.cpBusca)}"
+  h+=`<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px;padding:12px 16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:10px">
+    <input type="text" placeholder="🔍  Buscar SKU ou produto…" value="${esc(st.cpBusca)}"
       oninput="mpCP('busca',this.value)"
-      style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#fff;padding:5px 10px;border-radius:6px;font-size:12px;width:220px">
-    <div class="mp-seg" style="margin-left:8px">
-      ${['todas','A','B','C'].map(c=>`<button class="${st.cpClasse===c?'on':''}" onclick="mpCP('classe','${c}')">${c==='todas'?'Todas':c}</button>`).join('')}
+      style="flex:1;min-width:180px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#fff;padding:7px 12px;border-radius:7px;font-size:13px;outline:none">
+    <div style="width:1px;height:24px;background:rgba(255,255,255,.08)"></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:11px;color:#555;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Classe</span>
+      <div class="mp-seg">
+        ${['todas','A','B','C'].map(c=>`<button class="${st.cpClasse===c?'on':''}" onclick="mpCP('classe','${c}')">${c==='todas'?'Todas':c}</button>`).join('')}
+      </div>
     </div>
-    <div class="mp-seg" style="margin-left:8px">
-      <button class="${st.cpSort==='repor'?'on':''}" onclick="mpCP('sort','repor')">Por reposição</button>
-      <button class="${st.cpSort==='receita'?'on':''}" onclick="mpCP('sort','receita')">Por faturamento</button>
-      <button class="${st.cpSort==='unidades'?'on':''}" onclick="mpCP('sort','unidades')">Por unidades</button>
+    <div style="width:1px;height:24px;background:rgba(255,255,255,.08)"></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:11px;color:#555;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Ordenar</span>
+      <div class="mp-seg">
+        <button class="${st.cpSort==='repor'?'on':''}" onclick="mpCP('sort','repor')">Reposição</button>
+        <button class="${st.cpSort==='receita'?'on':''}" onclick="mpCP('sort','receita')">Faturamento</button>
+        <button class="${st.cpSort==='unidades'?'on':''}" onclick="mpCP('sort','unidades')">Unidades</button>
+      </div>
     </div>
+    <div style="width:1px;height:24px;background:rgba(255,255,255,.08)"></div>
     <button onclick="mpExportarCompra()"
-      style="margin-left:auto;background:#1e3a5f;border:1px solid #3b82f6;color:#60a5fa;padding:5px 12px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600">
+      style="background:#1e3a5f;border:1px solid rgba(59,130,246,.4);color:#60a5fa;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;white-space:nowrap">
       📤 Exportar Excel
     </button>
   </div>`;
