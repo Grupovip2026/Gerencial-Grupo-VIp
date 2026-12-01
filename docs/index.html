@@ -7154,36 +7154,19 @@ function renderEmpresaContent(emp){
   const totalValor = nfsDados.reduce((s,n)=>s+n.valor,0);
 
   /* Cruzamento: col AE "Dados pessoais ou da empresa" (nome limpo) ↔ nome do cliente no Bling
-     Lógica:
-       1. Nome bate (substring bidirecional, normalizado)
-       2. Se nome bateu, confirma pelo valor (tolerância ±1 real ou ±2%) — 100% certeza
+     Lógica: nome bate por substring bidirecional (normalizado, mínimo 5 chars)
+     Valor não é usado para filtrar — receita ML (líquida) ≠ valor NF Bling (bruto)
   */
   const pedidosMLComNome = pedidosML.filter(p=>p.comprador && normNome(p.comprador).length>2);
 
   function nfBateML(nf){
     if(!pedidosMLComNome.length) return false;
     const nomeNF = normNome(nf.cliente);
-    if(!nomeNF) return false;
+    if(!nomeNF || nomeNF.length<5) return false;
     for(const pedML of pedidosMLComNome){
       const nomeML = normNome(pedML.comprador);
-      if(!nomeML) continue;
-      /* Passo 1: nome deve bater (substring de pelo menos 5 chars) */
-      const nomeBate = (nomeNF.length>=5 && nomeML.length>=5) &&
-                       (nomeNF.includes(nomeML) || nomeML.includes(nomeNF));
-      if(!nomeBate) continue;
-      /* Passo 2: confirmação por valor (tolerância ±1 real ou ±2%) */
-      const vlNF = nf.valor;
-      const vlML = Math.abs(pedML.valor); /* receita pode ser negativa em devoluções */
-      if(vlNF>0 && vlML>0){
-        const diff = Math.abs(vlNF - vlML);
-        const pct  = diff / Math.max(vlNF, vlML);
-        if(diff<=1.01 || pct<=0.02) return true; /* valor confirma */
-        /* Se nome bateu muito bem (nome ML está todo dentro do nome NF e tem >8 chars), aceita mesmo sem valor */
-        if(nomeML.length>8 && nomeNF.includes(nomeML)) return true;
-      } else {
-        /* Sem valor para confirmar — aceita pelo nome */
-        return true;
-      }
+      if(!nomeML || nomeML.length<5) continue;
+      if(nomeNF.includes(nomeML) || nomeML.includes(nomeNF)) return true;
     }
     return false;
   }
@@ -7193,6 +7176,11 @@ function renderEmpresaContent(emp){
   const nfsBaixadas  = nfsAtivas.filter(nf=>baixadas[nf.num]);
   const nfsPendentes = nfsAtivas.filter(nf=>!baixadas[nf.num]);
 
+  /* Totalizadores de valor */
+  const fmtVal = v => 'R$ '+v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  const vlBaixadas    = nfsBaixadas.reduce((s,n)=>s+n.valor,0);
+  const vlParaCancelar= nfsParaCancelar.reduce((s,n)=>s+n.valor,0);
+
   const empNome = CNF_EMPRESAS.find(e=>e.k===emp).nome;
 
   let h = '';
@@ -7200,14 +7188,15 @@ function renderEmpresaContent(emp){
   /* ── CARDS RESUMO ── */
   h+=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px">`;
   const cards = [
-    {label:'NFs no relatório',          val:nfsDados.length,          cor:'#60a5fa'},
-    {label:'NFs ativas',                val:nfsAtivas.length,         cor:'#fbbf24'},
-    {label:'A cancelar (cruzamento)',   val:nfsParaCancelar.length,   cor:'#f87171'},
-    {label:'Já baixadas no Bling',      val:nfsBaixadas.length,       cor:'#4ade80'},
+    {label:'NFs no relatório',        val:nfsDados.length,        sub:null,                cor:'#60a5fa'},
+    {label:'NFs ativas',              val:nfsAtivas.length,       sub:null,                cor:'#fbbf24'},
+    {label:'A cancelar (cruzamento)', val:nfsParaCancelar.length, sub:fmtVal(vlParaCancelar), cor:'#f87171'},
+    {label:'Já baixadas no Bling',    val:nfsBaixadas.length,     sub:fmtVal(vlBaixadas),  cor:'#4ade80'},
   ];
   for(const c of cards){
     h+=`<div style="background:${c.cor}10;border:1px solid ${c.cor}30;border-radius:12px;padding:16px 20px">
       <div style="font-size:28px;font-weight:900;color:${c.cor}">${c.val}</div>
+      ${c.sub ? `<div style="font-size:13px;font-weight:700;color:${c.cor};opacity:.85;margin-top:2px">${c.sub}</div>` : ''}
       <div style="font-size:12px;color:#888;margin-top:4px">${c.label}</div>
     </div>`;
   }
