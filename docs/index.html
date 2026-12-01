@@ -6564,6 +6564,7 @@ function lerPlanilha(arquivo, empresa, callback){
         titulo:   firstOf('Título do anúncio')   ?? 25,
         variacao: firstOf('Variação')            ?? 26,
         preco:    firstOf('Preço unitário de venda do anúncio (BRL)') ?? 27,
+        comprador:firstOf('Nome do comprador','Apelido do comprador','Nickname','nome do comprador','apelido do comprador') ?? 35,
       };
 
       const rows = [];
@@ -6586,6 +6587,7 @@ function lerPlanilha(arquivo, empresa, callback){
           titulo:    String(r[C.titulo]||'').trim(),
           variacao:  String(r[C.variacao]||'').trim(),
           preco:     Number(r[C.preco])||0,
+          comprador: String(r[C.comprador]||'').trim().toLowerCase(),
         });
         if(data){ if(!dMin||data<dMin) dMin=data; if(!dMax||data>dMax) dMax=data; }
       }
@@ -7100,6 +7102,7 @@ function parseBlingTexto(txt){
 
 /* ── Pedidos cancelados/devolvidos do ML para uma empresa ── */
 /* A planilha ML salva row.cancelada (bool) e row.devolucao (bool) */
+/* row.comprador = nome do comprador (coluna AJ) — usado para cruzar com Bling */
 function getPedidosCanceladosML(empresa){
   let DB;
   try{ DB = JSON.parse(localStorage.getItem('mp_db_v3')||'{}'); }catch(e){ return []; }
@@ -7111,17 +7114,25 @@ function getPedidosCanceladosML(empresa){
     for(const row of sem.rows){
       if(row.cancelada || row.devolucao){
         pedidos.push({
-          id:    row.id,
-          data:  row.data,
-          tipo:  row.cancelada ? 'Cancelado' : 'Devolvido',
-          sku:   row.sku,
-          titulo:row.titulo,
-          valor: row.receita||0,
+          id:       row.id,
+          data:     row.data,
+          tipo:     row.cancelada ? 'Cancelado' : 'Devolvido',
+          sku:      row.sku,
+          titulo:   row.titulo,
+          valor:    row.receita||0,
+          comprador:String(row.comprador||'').trim().toLowerCase(),
         });
       }
     }
   }
   return pedidos;
+}
+
+/* ── Normaliza nome para comparação (remove acentos, lowercase, trim) ── */
+function normNome(s){
+  return String(s||'').toLowerCase().trim()
+    .normalize('NFD').replace(/[̀-ͯ]/g,'')
+    .replace(/\s+/g,' ');
 }
 
 /* ── Render do conteúdo de uma empresa ── */
@@ -7136,6 +7147,22 @@ function renderEmpresaContent(emp){
   const nfsAtivas = nfsDados.filter(n=>/(Autorizada|Emitida DANFE)/i.test(n.situacao));
   const totalValor = nfsDados.reduce((s,n)=>s+n.valor,0);
 
+  /* Cruzamento: nome do comprador ML (normalizado) ↔ nome do cliente no Bling (normalizado) */
+  const nomesCancelML = new Set(
+    pedidosML.filter(p=>p.comprador).map(p=>normNome(p.comprador))
+  );
+  /* NF bate se o nome do cliente Bling contém o nome ML ou vice-versa */
+  function nfBateML(nf){
+    if(!nomesCancelML.size) return false;
+    const nomeNF = normNome(nf.cliente);
+    for(const nomeML of nomesCancelML){
+      if(!nomeML) continue;
+      if(nomeNF.includes(nomeML) || nomeML.includes(nomeNF)) return true;
+    }
+    return false;
+  }
+  const nfsParaCancelar = nfsAtivas.filter(nf=>nfBateML(nf));
+
   /* Baixadas */
   const nfsBaixadas  = nfsAtivas.filter(nf=>baixadas[nf.num]);
   const nfsPendentes = nfsAtivas.filter(nf=>!baixadas[nf.num]);
@@ -7147,10 +7174,10 @@ function renderEmpresaContent(emp){
   /* ── CARDS RESUMO ── */
   h+=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px">`;
   const cards = [
-    {label:'NFs no relatório',       val:nfsDados.length,      cor:'#60a5fa'},
-    {label:'NFs ativas',             val:nfsAtivas.length,     cor:'#fbbf24'},
-    {label:'Cancelados/Dev. no ML',  val:pedidosML.length,     cor:'#f87171'},
-    {label:'Já baixadas no Bling',   val:nfsBaixadas.length,   cor:'#4ade80'},
+    {label:'NFs no relatório',          val:nfsDados.length,          cor:'#60a5fa'},
+    {label:'NFs ativas',                val:nfsAtivas.length,         cor:'#fbbf24'},
+    {label:'A cancelar (cruzamento)',   val:nfsParaCancelar.length,   cor:'#f87171'},
+    {label:'Já baixadas no Bling',      val:nfsBaixadas.length,       cor:'#4ade80'},
   ];
   for(const c of cards){
     h+=`<div style="background:${c.cor}10;border:1px solid ${c.cor}30;border-radius:12px;padding:16px 20px">
@@ -7196,118 +7223,92 @@ function renderEmpresaContent(emp){
     return h;
   }
 
-  /* ── PAINEL LATERAL: ML cancelados (referência) + NFs ativas ── */
-  if(pedidosML.length>0 && nfsAtivas.length>0){
-    h+=`<div style="background:#1e3a5f20;border:1px solid #1e3a5f60;border-radius:12px;padding:14px 18px;margin-bottom:20px;color:#93c5fd;font-size:13px;display:flex;align-items:flex-start;gap:10px">
-      <span style="font-size:18px">ℹ️</span>
-      <div>
-        <strong>${pedidosML.length} pedidos cancelados/devolvidos</strong> foram encontrados nos dados ML de ${empNome}.
-        A planilha ML não contém o número da NF, então use a lista abaixo para identificar e marcar as notas correspondentes manualmente no Bling.
+  /* ── NFs A CANCELAR — cruzamento por nome do comprador ── */
+  if(nfsParaCancelar.length>0){
+    const pendCruz = nfsParaCancelar.filter(nf=>!baixadas[nf.num]);
+    h+=`<div style="background:#1a1a2e;border:1px solid #ef444450;border-radius:14px;overflow:hidden;margin-bottom:20px">
+      <div style="padding:12px 20px;border-bottom:1px solid #2a2a3e;display:flex;align-items:center;justify-content:space-between;background:#ef444410">
+        <span style="font-size:15px;font-weight:700;color:#ef4444">🔴 NFs a Cancelar no Bling
+          <span style="background:#ef4444;color:#fff;border-radius:20px;padding:2px 10px;font-size:12px;margin-left:8px">${pendCruz.length} pendentes</span>
+        </span>
+        <span style="color:#888;font-size:12px">Cruzamento: nome do comprador ML ↔ cliente Bling</span>
       </div>
-    </div>
-
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px">
-
-      <!-- COLUNA ESQUERDA: Pedidos ML cancelados/devolvidos -->
-      <div style="background:#1a1a2e;border:1px solid #ef444430;border-radius:14px;overflow:hidden">
-        <div style="padding:12px 16px;border-bottom:1px solid #2a2a3e;background:#ef444410">
-          <span style="font-size:14px;font-weight:700;color:#ef4444">❌ Pedidos ML — Cancelados/Devolvidos</span>
-          <span style="color:#666;font-size:12px;margin-left:6px">${pedidosML.length} registros</span>
-        </div>
-        <div style="max-height:420px;overflow-y:auto">
-        <table style="width:100%;border-collapse:collapse">
-          <thead><tr style="background:#0d0d1a;text-transform:uppercase;font-size:10px;color:#666">
-            <th style="padding:7px 12px;text-align:left">Nº Pedido</th>
-            <th style="padding:7px 12px;text-align:left">Data</th>
-            <th style="padding:7px 12px;text-align:left">Tipo</th>
-            <th style="padding:7px 12px;text-align:right">Valor</th>
-          </tr></thead><tbody>`;
-    for(const p of pedidosML){
-      const cor = p.tipo==='Cancelado'?'#ef4444':'#f97316';
-      h+=`<tr style="border-top:1px solid #1e1e2e">
-        <td style="padding:6px 12px;font-family:monospace;color:#ccc;font-size:11px">${p.id}</td>
-        <td style="padding:6px 12px;color:#888;font-size:11px">${p.data||'-'}</td>
-        <td style="padding:6px 12px"><span style="font-size:10px;padding:2px 6px;border-radius:4px;background:${cor}20;color:${cor}">${p.tipo}</span></td>
-        <td style="padding:6px 12px;text-align:right;color:#fbbf24;font-size:11px">R$ ${(p.valor||0).toFixed(2).replace('.',',')}</td>
-      </tr>`;
-    }
-    h+=`</tbody></table></div></div>
-
-      <!-- COLUNA DIREITA: NFs ativas do Bling -->
-      <div style="background:#1a1a2e;border:1px solid #fbbf2430;border-radius:14px;overflow:hidden">
-        <div style="padding:12px 16px;border-bottom:1px solid #2a2a3e;background:#fbbf2410">
-          <span style="font-size:14px;font-weight:700;color:#fbbf24">📋 NFs Ativas no Bling — ${empNome}</span>
-          <span style="color:#666;font-size:12px;margin-left:6px">${nfsPendentes.length} pendentes</span>
-        </div>
-        <div style="max-height:420px;overflow-y:auto">
-        <table style="width:100%;border-collapse:collapse">
-          <thead><tr style="background:#0d0d1a;text-transform:uppercase;font-size:10px;color:#666">
-            <th style="padding:7px 12px;text-align:left">Nº NF</th>
-            <th style="padding:7px 12px;text-align:left">Data</th>
-            <th style="padding:7px 12px;text-align:left">Cliente (ML user)</th>
-            <th style="padding:7px 12px;text-align:right">Valor</th>
-            <th style="padding:7px 12px;text-align:center">Ação</th>
-          </tr></thead><tbody>`;
-    for(const nf of nfsAtivas){
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+        <thead><tr style="background:#0d0d1a;text-transform:uppercase;font-size:11px;color:#666;letter-spacing:.04em">
+          <th style="padding:9px 14px;text-align:left">Nº NF</th>
+          <th style="padding:9px 14px;text-align:left">Data</th>
+          <th style="padding:9px 14px;text-align:left">Cliente / Username ML</th>
+          <th style="padding:9px 14px;text-align:right">Valor</th>
+          <th style="padding:9px 14px;text-align:center">Status</th>
+          <th style="padding:9px 14px;text-align:center">Ação</th>
+        </tr></thead><tbody>`;
+    for(const nf of nfsParaCancelar){
       const isB = !!baixadas[nf.num];
-      h+=`<tr style="border-top:1px solid #1e1e2e${isB?';opacity:.45':''}">
-        <td style="padding:6px 12px;font-weight:700;color:${isB?'#4ade80':'#fff'};font-family:monospace;font-size:12px">${nf.num}</td>
-        <td style="padding:6px 12px;color:#888;font-size:11px">${nf.data}</td>
-        <td style="padding:6px 12px;color:#ccc;font-size:11px">${nf.cliente}${nf.username?`<br><span style="color:#60a5fa;font-family:monospace;font-size:10px">(${nf.username})</span>`:''}</td>
-        <td style="padding:6px 12px;text-align:right;color:#fbbf24;font-size:12px">R$ ${nf.valor.toFixed(2).replace('.',',')}</td>
-        <td style="padding:6px 12px;text-align:center">
+      h+=`<tr style="border-top:1px solid #1e1e2e;background:${isB?'transparent':'#1a000020'}">
+        <td style="padding:9px 14px;font-weight:700;color:#fff;font-family:monospace">${nf.num}</td>
+        <td style="padding:9px 14px;color:#aaa;font-size:13px">${nf.data}</td>
+        <td style="padding:9px 14px;color:#ccc;font-size:13px">${nf.cliente}${nf.username?`<br><span style="color:#60a5fa;font-family:monospace;font-size:11px">(${nf.username})</span>`:''}</td>
+        <td style="padding:9px 14px;text-align:right;color:#fbbf24;font-weight:700">R$ ${nf.valor.toFixed(2).replace('.',',')}</td>
+        <td style="padding:9px 14px;text-align:center">
           ${isB
-            ? `<button onclick="cnfBaixar('${emp}','${nf.num}',false)" style="background:#33333380;border:1px solid #555;color:#aaa;padding:3px 8px;border-radius:5px;cursor:pointer;font-size:11px">Desfazer</button>`
-            : `<button onclick="cnfBaixar('${emp}','${nf.num}',true)" style="background:#4ade8020;border:1px solid #4ade8060;color:#4ade80;padding:3px 8px;border-radius:5px;cursor:pointer;font-weight:700;font-size:11px">✓ Baixado</button>`}
+            ? `<span style="font-size:12px;padding:3px 8px;border-radius:6px;background:#4ade8020;color:#4ade80">✅ Baixado</span>`
+            : `<span style="font-size:12px;padding:3px 8px;border-radius:6px;background:#ef444420;color:#ef4444">⏳ Pendente</span>`}
+        </td>
+        <td style="padding:9px 14px;text-align:center">
+          ${isB
+            ? `<button onclick="cnfBaixar('${emp}','${nf.num}',false)" style="background:#33333380;border:1px solid #555;color:#aaa;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px">Desfazer</button>`
+            : `<button onclick="cnfBaixar('${emp}','${nf.num}',true)" style="background:#4ade8020;border:1px solid #4ade8060;color:#4ade80;padding:4px 10px;border-radius:6px;cursor:pointer;font-weight:700;font-size:12px">✓ Baixado</button>`}
         </td>
       </tr>`;
     }
-    h+=`</tbody></table></div></div>
-    </div>`;/* fecha grid */
+    h+=`</tbody></table></div></div>`;
+  } else if(temML && pedidosML.length>0){
+    h+=`<div style="background:#15803d20;border:1px solid #15803d40;border-radius:10px;padding:12px 16px;margin-bottom:16px;color:#4ade80;font-size:13px">
+      ✅ Nenhuma NF ativa cruzou com os pedidos cancelados/devolvidos do ML para ${empNome}.
+    </div>`;
+  } else if(temML && pedidosML.length===0){
+    h+=`<div style="background:#15803d20;border:1px solid #15803d40;border-radius:10px;padding:12px 16px;margin-bottom:16px;color:#4ade80;font-size:13px">
+      ✅ Nenhum pedido cancelado/devolvido nos dados ML de ${empNome} — sem NFs a cancelar!
+    </div>`;
+  }
 
-  } else {
-    /* Sem pedidos ML ou sem NFs — mostrar lista simples */
-    if(temML && pedidosML.length===0){
-      h+=`<div style="background:#15803d20;border:1px solid #15803d40;border-radius:10px;padding:12px 16px;margin-bottom:16px;color:#4ade80;font-size:13px">
-        ✅ Nenhum pedido cancelado/devolvido nos dados ML de ${empNome} — sem NFs a cancelar!
-      </div>`;
-    }
-
-    /* Lista de NFs ativas mesmo sem ML (para baixa manual) */
-    if(nfsAtivas.length>0){
-      h+=`<div style="background:#1a1a2e;border:1px solid #333;border-radius:14px;overflow:hidden;margin-bottom:24px">
-        <div style="padding:12px 20px;border-bottom:1px solid #2a2a3e">
-          <span style="font-size:15px;font-weight:700">📋 NFs Ativas — ${empNome}</span>
+  /* ── TODAS AS NFs ATIVAS (referência completa, colapsável) ── */
+  if(nfsAtivas.length>0){
+    const temCruz = nfsParaCancelar.length>0;
+    h+=`<div style="background:#1a1a2e;border:1px solid #333;border-radius:14px;overflow:hidden;margin-bottom:24px">
+      <div style="padding:12px 20px;border-bottom:1px solid #2a2a3e;display:flex;align-items:center;justify-content:space-between;cursor:${temCruz?'pointer':'default'}"
+        ${temCruz?`onclick="const b=this.nextElementSibling;b.style.display=b.style.display==='none'?'block':'none'"`:''}
+      >
+        <span style="font-size:15px;font-weight:700">📋 Todas as NFs Ativas — ${empNome}
           <span style="color:#666;font-size:13px;font-weight:400;margin-left:8px">${nfsAtivas.length} ativas</span>
-        </div>
-        <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
-          <thead><tr style="background:#0d0d1a;text-transform:uppercase;font-size:11px;color:#666">
-            <th style="padding:9px 14px;text-align:left">Nº NF</th>
-            <th style="padding:9px 14px;text-align:left">Data</th>
-            <th style="padding:9px 14px;text-align:left">Cliente (Username ML)</th>
-            <th style="padding:9px 14px;text-align:right">Valor</th>
-            <th style="padding:9px 14px;text-align:center">Situação</th>
-            <th style="padding:9px 14px;text-align:center">Ação</th>
-          </tr></thead><tbody>`;
-      for(const nf of nfsAtivas){
-        const isB = !!baixadas[nf.num];
-        h+=`<tr style="border-top:1px solid #1e1e2e${isB?';opacity:.5':''}">
-          <td style="padding:8px 14px;font-weight:700;color:#fff;font-family:monospace">${nf.num}</td>
-          <td style="padding:8px 14px;color:#aaa;font-size:13px">${nf.data}</td>
-          <td style="padding:8px 14px;color:#ccc;font-size:13px">${nf.cliente}${nf.username?` <span style="color:#60a5fa;font-family:monospace;font-size:12px">(${nf.username})</span>`:''}</td>
-          <td style="padding:8px 14px;text-align:right;color:#fbbf24">R$ ${nf.valor.toFixed(2).replace('.',',')}</td>
-          <td style="padding:8px 14px;text-align:center">
-            <span style="font-size:12px;padding:3px 8px;border-radius:6px;background:#fbbf2420;color:#fbbf24">${nf.situacao}</span>
-          </td>
-          <td style="padding:8px 14px;text-align:center">
-            ${isB
-              ? `<button onclick="cnfBaixar('${emp}','${nf.num}',false)" style="background:#33333380;border:1px solid #555;color:#aaa;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px">Desfazer</button>`
-              : `<button onclick="cnfBaixar('${emp}','${nf.num}',true)" style="background:#4ade8020;border:1px solid #4ade8060;color:#4ade80;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px">✓ Baixado</button>`}
-          </td>
-        </tr>`;
-      }
-      h+=`</tbody></table></div></div>`;
+        </span>
+        ${temCruz?`<span style="color:#555;font-size:12px">▼ expandir</span>`:''}
+      </div>
+      <div style="${temCruz?'display:none':'display:block'};overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr style="background:#0d0d1a;text-transform:uppercase;font-size:11px;color:#666">
+          <th style="padding:9px 14px;text-align:left">Nº NF</th>
+          <th style="padding:9px 14px;text-align:left">Data</th>
+          <th style="padding:9px 14px;text-align:left">Cliente (Username ML)</th>
+          <th style="padding:9px 14px;text-align:right">Valor</th>
+          <th style="padding:9px 14px;text-align:center">Ação</th>
+        </tr></thead><tbody>`;
+    for(const nf of nfsAtivas){
+      const isB   = !!baixadas[nf.num];
+      const isCruz= nfsParaCancelar.some(x=>x.num===nf.num);
+      h+=`<tr style="border-top:1px solid #1e1e2e${isB?';opacity:.5':''}${isCruz?';background:#ef444408':''}">
+        <td style="padding:8px 14px;font-weight:700;color:${isB?'#4ade80':isCruz?'#fca5a5':'#fff'};font-family:monospace">${nf.num}${isCruz?' 🔴':''}</td>
+        <td style="padding:8px 14px;color:#aaa;font-size:13px">${nf.data}</td>
+        <td style="padding:8px 14px;color:#ccc;font-size:13px">${nf.cliente}${nf.username?` <span style="color:#60a5fa;font-family:monospace;font-size:12px">(${nf.username})</span>`:''}</td>
+        <td style="padding:8px 14px;text-align:right;color:#fbbf24">R$ ${nf.valor.toFixed(2).replace('.',',')}</td>
+        <td style="padding:8px 14px;text-align:center">
+          ${isB
+            ? `<button onclick="cnfBaixar('${emp}','${nf.num}',false)" style="background:#33333380;border:1px solid #555;color:#aaa;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px">Desfazer</button>`
+            : `<button onclick="cnfBaixar('${emp}','${nf.num}',true)" style="background:#4ade8020;border:1px solid #4ade8060;color:#4ade80;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px">✓ Baixado</button>`}
+        </td>
+      </tr>`;
     }
+    h+=`</tbody></table></div></div>`;
   }
 
   return h;
