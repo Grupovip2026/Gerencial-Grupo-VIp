@@ -7142,7 +7142,7 @@ function normNome(s){
 }
 
 /* ── Render do conteúdo de uma empresa ── */
-function renderEmpresaContent(emp){
+function renderEmpresaContent(emp, filtDe, filtAte){
   const nfsDados  = getNFRelatorio(emp);
   const baixadas  = getNFBaixadas(emp);
   const pedidosML = getPedidosCanceladosML(emp);
@@ -7269,13 +7269,11 @@ function renderEmpresaContent(emp){
     <span id="${filtId}-info" style="font-size:12px;color:#60a5fa;margin-left:auto"></span>
   </div>`;
 
-  /* Aplica filtro de data nas listas */
+  /* Aplica filtro de data nas listas — usa parâmetros passados ou lê do DOM como fallback */
+  const deVal  = filtDe  || (document.getElementById(filtId+'-de')  ? document.getElementById(filtId+'-de').value  : '');
+  const ateVal = filtAte || (document.getElementById(filtId+'-ate') ? document.getElementById(filtId+'-ate').value : '');
+
   function nfPassaFiltro(nf){
-    const deEl  = document.getElementById(filtId+'-de');
-    const ateEl = document.getElementById(filtId+'-ate');
-    if(!deEl||!ateEl) return true;
-    const deVal  = deEl.value;
-    const ateVal = ateEl.value;
     if(!deVal && !ateVal) return true;
     const dt = parseDDMMYYYY(nf.data);
     if(!dt) return true;
@@ -7284,7 +7282,7 @@ function renderEmpresaContent(emp){
     return true;
   }
 
-  /* Filtra as listas respeitando o filtro de data */
+  /* Filtra TODAS as listas respeitando o filtro de data */
   const nfsAtivas2       = nfsAtivas.filter(nfPassaFiltro);
   const nfsParaCancelar2 = nfsParaCancelar.filter(nfPassaFiltro);
   const nfsBaixadas2     = nfsBaixadas.filter(nfPassaFiltro);
@@ -7385,8 +7383,11 @@ function renderEmpresaContent(emp){
 
 /* ── Aplica filtro de data re-renderizando o conteúdo da empresa ativa ── */
 window.cnfAplicarFiltro = function(emp){
+  const filtId = 'cnf-filt-'+emp;
+  const deVal  = (document.getElementById(filtId+'-de')  || {}).value  || '';
+  const ateVal = (document.getElementById(filtId+'-ate') || {}).value || '';
   const el = document.getElementById('cnf-content-'+emp);
-  if(el) el.innerHTML = renderEmpresaContent(emp);
+  if(el) el.innerHTML = renderEmpresaContent(emp, deVal, ateVal);
 };
 
 /* ── Render principal da página com abas por empresa ── */
