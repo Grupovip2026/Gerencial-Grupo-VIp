@@ -6530,32 +6530,50 @@ function lerPlanilha(arquivo, empresa, callback){
       const ws = wb.Sheets[wb.SheetNames[0]];
       const raw = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
 
+      // Encontrar linha de header buscando 'N.º de venda' em qualquer coluna
       let hIdx = -1;
       for(let i=0;i<raw.length;i++){
-        if(String(raw[i][0]).trim()==='N.º de venda'){ hIdx=i; break; }
+        if(raw[i].some(c=>String(c).trim()==='N.º de venda')){ hIdx=i; break; }
       }
-      if(hIdx<0){ alert('Planilha inválida: linha "N.º de venda" não encontrada.'); return; }
+      if(hIdx<0){ alert('Planilha inválida: coluna "N.º de venda" não encontrada.'); return; }
+
+      // Mapear colunas pelo nome — robusto a merged cells e versões diferentes do ML
+      const hdr = raw[hIdx];
+      const col = {};
+      hdr.forEach((v,i)=>{ const k=String(v||'').trim(); if(k) col[k]=i; });
+      const C = {
+        id:       col['N.º de venda']       ?? 0,
+        data:     col['Data de venda']       ?? 1,
+        estado:   col['Estado']              ?? 3,
+        unidades: col['Unidades']            ?? 7,
+        receita:  col['Receita por produtos (BRL)'] ?? 8,
+        sku:      col['SKU']                 ?? 23,
+        mlb:      col['# de anúncio']        ?? 24,
+        titulo:   col['Título do anúncio']   ?? 25,
+        variacao: col['Variação']            ?? 26,
+        preco:    col['Preço unitário de venda do anúncio (BRL)'] ?? 27,
+      };
 
       const rows = [];
       let dMin='', dMax='';
       for(let i=hIdx+1;i<raw.length;i++){
         const r = raw[i];
-        if(!r[0]) continue;
-        const data = parseDataML(r[1]);
-        const estado = String(r[2]||'');
+        if(!r[C.id]) continue;
+        const data = parseDataML(r[C.data]);
+        const estado = String(r[C.estado]||'');
         rows.push({
-          id:       String(r[0]),
+          id:       String(r[C.id]),
           data:     data,
           estado:   estado,
           cancelada: STATUS_CANC.has(estado),
           devolucao: STATUS_DEVOL.has(estado),
-          unidades:  Number(r[6])||0,
-          receita:   Number(r[7])||0,
-          sku:       String(r[22]||'').trim(),
-          mlb:       String(r[23]||'').trim(),
-          titulo:    String(r[24]||'').trim(),
-          variacao:  String(r[25]||'').trim(),
-          preco:     Number(r[26])||0,
+          unidades:  Number(r[C.unidades])||0,
+          receita:   Number(r[C.receita])||0,
+          sku:       String(r[C.sku]||'').trim(),
+          mlb:       String(r[C.mlb]||'').trim(),
+          titulo:    String(r[C.titulo]||'').trim(),
+          variacao:  String(r[C.variacao]||'').trim(),
+          preco:     Number(r[C.preco])||0,
         });
         if(data){ if(!dMin||data<dMin) dMin=data; if(!dMax||data>dMax) dMax=data; }
       }
