@@ -7151,7 +7151,6 @@ function renderEmpresaContent(emp, filtDe, filtAte){
   const temML = !!(DB[emp] && DB[emp].semanas && DB[emp].semanas.length>0);
 
   const nfsAtivas = nfsDados.filter(n=>/(Autorizada|Emitida DANFE)/i.test(n.situacao));
-  const totalValor = nfsDados.reduce((s,n)=>s+n.valor,0);
 
   /* Cruzamento: col AE "Dados pessoais ou da empresa" (nome limpo) ↔ nome do cliente no Bling
      Lógica: nome bate por substring bidirecional (normalizado, mínimo 5 chars)
