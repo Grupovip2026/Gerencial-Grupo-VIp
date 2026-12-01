@@ -274,9 +274,6 @@ tr.highlight-row td{background:rgba(245,158,11,.06);border-bottom:1px solid rgba
 
   <!-- Marketplaces -->
   <div class="sidebar-section">Marketplaces</div>
-  <button class="nav-item" onclick="setPage('mp-painel')">
-    <span class="nav-icon">🛒</span> Painel Marketplaces
-  </button>
   <button class="nav-item" onclick="setPage('mp-abc')">
     <span class="nav-icon">📈</span> Curva ABC
   </button>
@@ -359,7 +356,6 @@ tr.highlight-row td{background:rgba(245,158,11,.06);border-bottom:1px solid rgba
 </div>
 
 <!-- MARKETPLACES -->
-<div id="page-mp-painel" class="page"></div>
 <div id="page-mp-abc" class="page"></div>
 <div id="page-mp-compra" class="page"></div>
 
@@ -6648,7 +6644,7 @@ function kpisDoDiario(diario){
 }
 function mpSetDate(ini,fim){
   mpDateIni=ini||null; mpDateFim=fim||null;
-  mpRender('mp-painel');
+  mpRender('mp-abc');
 }
 window.mpSetDate=mpSetDate;
 window.mpQuickDate=function(dias){
@@ -6661,206 +6657,9 @@ window.mpQuickDate=function(dias){
   ini.setDate(ini.getDate()-(dias-1));
   const toISO=d=>d.toISOString().slice(0,10);
   mpDateIni=toISO(ini); mpDateFim=ultimoDia;
-  mpRender('mp-painel');
+  mpRender('mp-abc');
 }
-window.mpClearDate=function(){mpDateIni=null;mpDateFim=null;mpRender('mp-painel')}
-
-/* ══════════ PAINEL ══════════ */
-function somaContas(ks){
-  // agrega KPIs, série diária, devoluções/cancelamentos e problemas
-  const base=contaData(ks[0]);
-  const o={periodo:base.periodo,coletado_em:base.coletado_em,kpis:{},diario:[],problemas:null,reputacao:null};
-  const campos=Object.keys(base.kpis);
-  campos.forEach(f=>{o.kpis[f]=[0,0]});
-  const dia=new Map();
-  ks.forEach(k=>{const c=contaData(k);
-    campos.forEach(f=>{o.kpis[f][0]+=c.kpis[f][0]||0;o.kpis[f][1]+=c.kpis[f][1]||0});
-    c.diario.forEach(d=>{const x=dia.get(d[0])||[d[0],0,0,0,0,0,0,0,0];for(let i=1;i<9;i++)x[i]+=d[i];dia.set(d[0],x)});
-  });
-  o.kpis.ticket=[o.kpis.bruto[0]/(o.kpis.vendas[0]||1),o.kpis.bruto[1]/(o.kpis.vendas[1]||1)];
-  o.kpis.conversao=[o.kpis.vendas[0]/(o.kpis.visitas[0]||1)*100,o.kpis.vendas[1]/(o.kpis.visitas[1]||1)*100];
-  o.diario=[...dia.values()].sort((a,b)=>a[0]<b[0]?-1:1);
-  return o;
-}
-function contaComFiltro(k){
-  // retorna dados da conta com diário filtrado e KPIs recalculados
-  const base=contaData(k);if(!base)return null;
-  const dFilt=diarioFiltrado(base.diario);
-  const temFiltro=mpDateIni||mpDateFim;
-  if(!temFiltro)return base;
-  return {...base,diario:dFilt,kpis:kpisDoDiario(dFilt),_filtrado:true};
-}
-function somaContasFiltradas(ks){
-  const dia=new Map();
-  ks.forEach(k=>{
-    const dFilt=diarioFiltrado(contaData(k).diario);
-    dFilt.forEach(d=>{const x=dia.get(d[0])||[d[0],0,0,0,0,0,0,0,0];for(let i=1;i<9;i++)x[i]+=d[i];dia.set(d[0],x)});
-  });
-  const diario=[...dia.values()].sort((a,b)=>a[0]<b[0]?-1:1);
-  const base=contaData(ks[0]);
-  const temFiltro=mpDateIni||mpDateFim;
-  if(!temFiltro)return somaContas(ks);
-  return {...somaContas(ks),diario,kpis:kpisDoDiario(diario),_filtrado:true};
-}
-
-function dateBarHTML(){
-  // descobre range disponível de todos os diários
-  let minDia='', maxDia='';
-  contasComDados().forEach(k=>{const d=contaData(k).diario;if(d.length){if(!minDia||d[0][0]<minDia)minDia=d[0][0];if(!maxDia||d[d.length-1][0]>maxDia)maxDia=d[d.length-1][0]}});
-  if(!minDia||!maxDia)return ''; // sem dados ainda
-  const ini=mpDateIni||minDia, fim=mpDateFim||maxDia;
-  const diasSel=Math.round((new Date(fim)-new Date(ini))/86400000)+1;
-  const ativo=(dias)=>{
-    if(dias==='tudo')return !mpDateIni&&!mpDateFim;
-    if(typeof dias!=='number')return false;
-    if(!mpDateIni||!mpDateFim)return false;
-    const dFim=new Date(maxDia+'T12:00:00'),dIni=new Date(dFim);dIni.setDate(dIni.getDate()-(dias-1));
-    return dIni.toISOString().slice(0,10)===mpDateIni && maxDia===mpDateFim;
-  };
-  const btn=(label,v)=>`<button class="mp-btn${ativo(v)?' mp-btn-on':''}" onclick="${v==='tudo'?'mpClearDate()':'mpQuickDate('+v+')'}">${label}</button>`;
-  return `<div class="mp-tools mp-date-bar" style="margin-bottom:16px;padding:10px 14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:10px">
-    <span style="font-size:11px;color:#666;text-transform:uppercase;letter-spacing:.6px;font-weight:600">Período</span>
-    ${btn('Tudo','tudo')}${btn('7 dias',7)}${btn('15 dias',15)}${btn('30 dias',30)}
-    <div class="mp-date-sep" style="margin:0 4px">|</div>
-    <div class="mp-date-block">
-      <input type="date" id="mpDateIniInput" value="${ini}" min="${minDia}" max="${maxDia}" onchange="mpSetDate(this.value,document.getElementById('mpDateFimInput').value)" style="width:140px">
-      <span class="mp-date-sep">até</span>
-      <input type="date" id="mpDateFimInput" value="${fim}" min="${minDia}" max="${maxDia}" onchange="mpSetDate(document.getElementById('mpDateIniInput').value,this.value)" style="width:140px">
-    </div>
-    ${(mpDateIni||mpDateFim)?`<span style="font-size:11px;color:#fbbf24;margin-left:4px">↳ ${diasSel} dia${diasSel>1?'s':''} selecionado${diasSel>1?'s':''}</span>`:''}
-  </div>`;
-}
-function renderPainel(){
-  const pg=document.getElementById('page-mp-painel');
-  const descPeriodo=(mpDateIni||mpDateFim)?`${dt(mpDateIni||'?')} a ${dt(mpDateFim||'?')}`:'últimos 30 dias';
-  let h=`<div class="mp-head"><div><h2>🛒 Marketplaces · Painel</h2><p>Vendas, devoluções, cancelamentos e reclamações · ${descPeriodo}.</p></div>${srcHTML(contaData(mpConta)||contaData(contasComDados()[0]))}</div>`;
-  h+=tabsHTML('mp-painel');
-  h+=dateBarHTML();
-  const ks=mpConta==='GRUPO'?contasComDados():(contaData(mpConta)?[mpConta]:[]);
-  if(!ks.length){pg.innerHTML=h+emptyHTML(mpConta);return}
-  const c=ks.length===1?contaComFiltro(ks[0]):somaContasFiltradas(ks);
-  const K=c.kpis;
-  const rep=ks.length===1?c.reputacao:null;
-
-  // alerta de reputação
-  if(rep){
-    const perto=rep.reclamacoes_pct>=1;
-    if(perto)h+=`<div class="mp-alert${rep.reclamacoes_pct>=1.5?' red':''}">⚠️<div><b>Reputação perto do limite.</b> Reclamações em <b>${P(rep.reclamacoes_pct,2)}</b> nos últimos 60 dias (${rep.reclamacoes_n} vendas). O limite da cor verde é 2% e o do MercadoLíder é 1%. Faltam <b>${N(rep.faltam_sem_reclamacao)} vendas sem reclamação</b> para MercadoLíder.${c.problemas&&c.problemas.motivos_reputacao&&c.problemas.motivos_reputacao.length?` Principal motivo: <b>${esc(c.problemas.motivos_reputacao[0][0].toLowerCase())}</b> (${c.problemas.motivos_reputacao[0][1]} de ${c.problemas.motivos_reputacao.reduce((t,m)=>t+m[1],0)}).`:''}</div></div>`;
-  }
-
-  const brutoV=K.bruto[0]||1;
-  h+=`<div class="mp-sec">Vendas</div><div class="kpis">
-    ${kpi('Vendas brutas',R$(K.bruto[0]),delta(K.bruto[0],K.bruto[1]))}
-    ${kpi('Vendas',N(K.vendas[0]),delta(K.vendas[0],K.vendas[1]))}
-    ${kpi('Unidades',N(K.unidades[0]),delta(K.unidades[0],K.unidades[1]))}
-    ${kpi('Ticket médio',R$2(K.ticket[0]),delta(K.ticket[0],K.ticket[1]))}
-    ${kpi('Conversão',P(K.conversao[0]),`<div class="kpi-sub">${N(K.visitas[0])} visitas</div>`)}
-  </div>`;
-  const taxaDev=K.devol_qtd[0]/(K.vendas[0]||1)*100, taxaCan=K.canc_qtd[0]/(K.vendas[0]||1)*100;
-  h+=`<div class="mp-sec">Pós-venda</div><div class="kpis">
-    ${kpi('Devoluções',N(K.devol_qtd[0]),`<div class="kpi-sub">${R$(K.devol_valor[0])} · ${P(taxaDev)} das vendas</div>`+delta(K.devol_qtd[0],K.devol_qtd[1],true))}
-    ${kpi('Cancelamentos',N(K.canc_qtd[0]),`<div class="kpi-sub">${R$(K.canc_valor[0])} · ${P(taxaCan)} das vendas</div>`+delta(K.canc_qtd[0],K.canc_qtd[1],true))}
-    ${rep?kpi('Reclamações (60 dias)',P(rep.reclamacoes_pct,2),`<div class="kpi-sub">${rep.reclamacoes_n} de ${N(rep.vendas)} vendas · limite 2% (Líder 1%)</div>`):''}
-    ${c.problemas?kpi('Vendas com problema (30 dias)',N(c.problemas.total),`<div class="kpi-sub">reclamações, cancelamentos, devoluções e mediações</div>`):''}
-  </div>`;
-
-  h+=`<div class="charts-row">
-    <div class="chart-box"><div class="chart-title">Vendas brutas por dia</div><div class="chart-wrap"><canvas id="mpcVendas"></canvas></div></div>
-    <div class="chart-box"><div class="chart-title">Devoluções e cancelamentos por dia (qtd)</div><div class="chart-wrap"><canvas id="mpcPos"></canvas></div><div class="mp-note" style="margin-top:6px">Contados na data da venda. As vendas mais recentes ainda podem virar devolução, por isso a linha zera no fim.</div></div>
-  </div>`;
-
-  if(rep&&c.problemas){
-    h+=`<div class="charts-row">
-      <div class="chart-box"><div class="chart-title">Reputação · últimos 60 dias</div>${repBars(rep)}</div>
-      <div class="chart-box"><div class="chart-title">Motivos dos problemas · 30 dias</div><div class="chart-wrap" style="height:240px"><canvas id="mpcMotivos"></canvas></div></div>
-    </div>`;
-    const histHtml=repHistorico(rep);
-    if(histHtml)h+=`<div class="charts-row">${histHtml}</div>`;
-    h+=`<div class="charts-row">
-      <div class="table-box" style="margin:0"><div class="chart-title">Reclamações que afetam a reputação · 30 dias</div><div class="mp-scroll" style="max-height:380px">${tblProd(c.problemas.produtos_reputacao,true)}</div></div>
-      <div class="table-box" style="margin:0"><div class="chart-title">Produtos com mais problemas · 30 dias</div><div class="mp-scroll" style="max-height:380px">${tblProd(c.problemas.produtos_todos_top,false)}</div></div>
-    </div>`;
-  }else if(ks.length>1){
-    h+=`<div class="mp-note">Reputação e reclamações são por conta (cada CNPJ tem a sua). Selecione VIP MX, VIDAL ou V3 para ver o detalhe.</div>`;
-  }
-  pg.innerHTML=h;
-
-  const lab=c.diario.map(d=>d[0].slice(8,10)+'/'+d[0].slice(5,7));
-  const cor=corConta(mpConta);
-  chart('mpcVendas',{type:'bar',data:{labels:lab,datasets:[{label:'Vendas brutas',data:c.diario.map(d=>d[1]),backgroundColor:cor+'99',borderRadius:3}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>R$(x.raw)}}},scales:{x:{ticks:tickOpt,grid:{display:false}},y:{ticks:{...tickOpt,callback:v=>(v/1000)+'k'},grid:gridOpt,border:{display:false}}}}});
-  chart('mpcPos',{type:'line',data:{labels:lab,datasets:[
-    {label:'Devoluções',data:c.diario.map(d=>d[7]),borderColor:'#f87171',backgroundColor:'#f87171',tension:.3,cubicInterpolationMode:'monotone',pointRadius:2},
-    {label:'Cancelamentos',data:c.diario.map(d=>d[5]),borderColor:'#fbbf24',backgroundColor:'#fbbf24',tension:.3,cubicInterpolationMode:'monotone',pointRadius:2}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#999',font:{size:11},boxWidth:10}}},scales:{x:{ticks:tickOpt,grid:{display:false}},y:{beginAtZero:true,ticks:{...tickOpt,precision:0},grid:gridOpt,border:{display:false}}}}});
-  if(rep&&c.problemas){
-    const m=c.problemas.motivos_todos;
-    chart('mpcMotivos',{type:'bar',data:{labels:m.map(x=>x[0]),datasets:[{data:m.map(x=>x[1]),backgroundColor:'#38bdf8aa',borderRadius:3}]},
-      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{...tickOpt,precision:0},grid:gridOpt,border:{display:false}},y:{ticks:{color:'#aaa',font:{size:11},callback:function(v){const t=this.getLabelForValue(v);return t.length>34?t.slice(0,33)+'…':t}},grid:{display:false}}}}});
-  }
-}
-const pl=v=>(Number.isInteger(v)?v:v.toLocaleString('pt-BR'))+'%';
-function repHistorico(r){
-  const hist=r.historico_semanal;
-  if(!hist||!hist.length)return'';
-  const metricas=[
-    {k:'reclamacoes_pct',label:'Reclamações',lim:2,lider:1,cor:'#f87171'},
-    {k:'canceladas_pct',label:'Canceladas',lim:1.5,lider:0.5,cor:'#fbbf24'},
-    {k:'envios_incorretos_pct',label:'Envios incorretos',lim:10,lider:6,cor:'#38bdf8'},
-  ];
-  const fmt=v=>v===null?'—':P(v,2);
-  const delt=(cur,prev)=>{
-    if(cur===null||prev===null)return'';
-    const d=cur-prev;
-    if(Math.abs(d)<0.01)return' <span style="color:#888">→</span>';
-    return d>0?` <span style="color:#f87171">▲${P(Math.abs(d),2)}</span>`+' ':`  <span style="color:#4ade80">▼${P(Math.abs(d),2)}</span>`;
-  };
-  const temDado=s=>s.reclamacoes_pct!==null;
-  let h=`<div class="mp-rep-hist" style="margin-top:12px">`;
-  h+=`<div style="font-size:11px;font-weight:600;color:#aaa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Evolução semanal · últimas 4 semanas</div>`;
-  h+=`<div style="overflow-x:auto"><table class="mp-tbl" style="font-size:12px;min-width:420px"><thead><tr><th class="l" style="width:140px">Métrica</th>`;
-  hist.forEach((s,i)=>{const atual=i===hist.length-1;h+=`<th style="${atual?'color:#e2e8f0;font-weight:700':'color:#888'}">${s.semana}</th>`;});
-  h+=`</tr></thead><tbody>`;
-  metricas.forEach(m=>{
-    h+=`<tr><td class="l"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${m.cor};margin-right:5px;vertical-align:middle"></span>${m.label}</td>`;
-    hist.forEach((s,i)=>{
-      const v=s[m.k];const prev=i>0?hist[i-1][m.k]:null;
-      const cor=v===null?'#555':v>=m.lider?(v>=m.lim*0.75?'#f87171':'#fbbf24'):'#4ade80';
-      const atual=i===hist.length-1;
-      h+=`<td style="color:${cor};${atual?'font-weight:600':''}">`;
-      h+=fmt(v);
-      if(i>0)h+=delt(v,prev);
-      if(v!==null)h+=`<div style="margin-top:3px;height:3px;border-radius:2px;background:#2d2d2d;width:70px"><div style="height:3px;border-radius:2px;background:${cor};width:${Math.min(100,v/m.lim*100)}%"></div></div>`;
-      h+=`</td>`;
-    });
-    h+=`</tr>`;
-  });
-  h+=`</tbody></table></div>`;
-  const nComDados=hist.filter(temDado).length;
-  if(nComDados===0)h+=`<div style="color:#666;font-size:11px;margin-top:6px">Os dados históricos começarão a aparecer aqui a partir da próxima semana.</div>`;
-  else if(nComDados===1)h+=`<div style="color:#666;font-size:11px;margin-top:6px">1ª semana coletada. O comparativo de tendência ficará mais claro nas próximas semanas.</div>`;
-  h+=`</div>`;
-  return h;
-}
-function repBars(r){
-  const linhas=[
-    ['Reclamações',r.reclamacoes_pct,2,1,`${r.reclamacoes_n} vendas`],
-    ['Mediações',r.mediacoes_pct,0.5,0.5,''],
-    ['Canceladas por você',r.canceladas_pct,1.5,0.5,`${r.canceladas_n} vendas`],
-    ['Envios incorretos',r.envios_incorretos_pct,10,6,`${r.envios_incorretos_n} vendas`]
-  ];
-  return `<div class="mp-bar">${linhas.map(([n,v,lim,lider,ex])=>{
-    const w=Math.min(100,v/lim*100);const cor=v>=lider?(v>=lim*0.75?'#f87171':'#fbbf24'):'#4ade80';
-    return `<div class="mp-bar-row"><div class="lb"><span>${n}</span><span style="color:${cor}">${P(v,2)}</span></div>
-      <div class="tr"><div class="fl" style="width:${w}%;background:${cor}"></div><div class="mk" style="left:${lider/lim*100}%" title="Limite MercadoLíder"></div></div>
-      <div class="nt">${ex?ex+' · ':''}limite da cor ${pl(lim)} · MercadoLíder ${pl(lider)} (marca branca)</div></div>`}).join('')}
-    <div class="nt" style="font-size:11px;color:#888">Cor: <b style="color:#4ade80">${esc(r.cor)}</b> · MercadoLíder: ${esc(r.lider_req)} requisitos · faltam ${N(r.faltam_sem_reclamacao)} vendas sem reclamação</div></div>`;
-}
-function tblProd(lista,rep){
-  if(!lista||!lista.length)return '<div class="mp-note">Nenhum.</div>';
-  return `<table class="mp-tbl"><thead><tr><th class="l">Produto</th><th>Problemas</th>${rep?'':'<th>Vendas c/ problema</th>'}</tr></thead><tbody>${
-    lista.map(p=>`<tr><td class="t">${esc(p[1])}<small>${esc(p[0])}${p[2]?' · '+esc(p[2]):''}</small></td><td>${p[3]}</td>${rep?'':`<td>${esc(p[4]||'')}</td>`}</tr>`).join('')}</tbody></table>`;
-}
+window.mpClearDate=function(){mpDateIni=null;mpDateFim=null;mpRender('mp-abc')}
 
 /* ══════════ CURVA ABC ══════════ */
 function renderABC(){
@@ -6990,7 +6789,6 @@ window.mpRender=async function(page){
   if(!MP&&!mpErr){pg.innerHTML='<div class="loading">Carregando dados dos marketplaces…</div>';await load()}
   if(mpErr){pg.innerHTML=`<div class="mp-empty"><b>Não foi possível carregar marketplace.json</b><br>${esc(mpErr)}</div>`;return}
   if(!_mpContaInited){_mpContaInited=true;const p=contasComDados()[0];if(p)mpConta=p;}
-  if(page==='mp-painel')renderPainel();
   if(page==='mp-abc')renderABC();
   if(page==='mp-compra')renderCompra();
 };
