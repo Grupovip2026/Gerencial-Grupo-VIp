@@ -6735,17 +6735,26 @@ function agruparRows(rows){
   rows.forEach(r=>{
     if(!r.sku) return;
     if(!map[r.sku]){
-      map[r.sku]={sku:r.sku, mlbs:new Set(), titulo:r.titulo,
-        variacao:r.variacao, unidades:0, receita:0, qtdVendas:0, preco:0};
+      map[r.sku]={sku:r.sku, mlbs:new Set(), titulos:new Set(), variacoes:new Set(),
+        unidades:0, receita:0, qtdVendas:0, preco:0};
     }
     const s=map[r.sku];
     s.unidades += r.unidades;
     s.receita  += r.receita;
     s.qtdVendas++;
     if(r.mlb) s.mlbs.add(r.mlb);
+    if(r.titulo) s.titulos.add(r.titulo.trim());
+    if(r.variacao) s.variacoes.add(r.variacao.trim());
     if(r.preco>s.preco) s.preco=r.preco;
   });
-  return Object.values(map).map(s=>({...s, mlbs:[...s.mlbs]}));
+  return Object.values(map).map(s=>({
+    ...s,
+    mlbs:[...s.mlbs],
+    // Título: usa o mais curto (geralmente o mais genérico/limpo)
+    titulo:[...s.titulos].sort((a,b)=>a.length-b.length)[0]||'',
+    // Variação: lista todas separadas por " | "
+    variacao:[...s.variacoes].sort().join(' | '),
+  }));
 }
 
 /* ── Curva ABC ── */
