@@ -238,8 +238,14 @@ tr.highlight-row td{background:rgba(245,158,11,.06);border-bottom:1px solid rgba
   <button class="nav-item active" onclick="setPage('gerencial')">
     <span class="nav-icon">📊</span> Gerencial
   </button>
+  <button class="nav-item" onclick="setPage('orc2027')">
+    <span class="nav-icon">🎯</span> Orçamento 2027
+  </button>
   <button class="nav-item" onclick="setPage('gerencial2027')">
-    <span class="nav-icon">🎯</span> Gerencial 2027
+    <span class="nav-icon">📅</span> Gerencial 2027
+  </button>
+  <button class="nav-item" onclick="setPage('verba-compras')">
+    <span class="nav-icon">🛒</span> Verba Compras
   </button>
 
   <!-- Contábil -->
@@ -265,12 +271,12 @@ tr.highlight-row td{background:rgba(245,158,11,.06);border-bottom:1px solid rgba
   <button class="nav-item" onclick="setPage('contacorrente')">
     <span class="nav-icon">🏦</span> Conta Corrente
   </button>
+  <button class="nav-sub-item" onclick="setPage('cancel-nf')">
+    <span class="nav-icon">🚫</span> Cancelamento NF
+  </button>
 
   <!-- Marketplaces -->
   <div class="sidebar-section">Marketplaces</div>
-  <button class="nav-item" onclick="setPage('mp-painel')">
-    <span class="nav-icon">🛒</span> Painel Marketplaces
-  </button>
   <button class="nav-item" onclick="setPage('mp-abc')">
     <span class="nav-icon">📈</span> Curva ABC
   </button>
@@ -282,6 +288,13 @@ tr.highlight-row td{background:rgba(245,158,11,.06);border-bottom:1px solid rgba
   <div class="sidebar-section">Marketing</div>
   <button class="nav-item" onclick="setPage('marketing')">
     <span class="nav-icon">📣</span> Marketing
+  </button>
+
+  <button class="nav-item" onclick="setPage('operacoes')">
+    <span class="nav-icon">🏭</span> Operações
+  </button>
+  <button class="nav-sub-item" onclick="setPage('op-metas')">
+    <span class="nav-icon">🎯</span> Metas
   </button>
 
   <button class="nav-item" onclick="setPage('rh')">
@@ -345,8 +358,10 @@ tr.highlight-row td{background:rgba(245,158,11,.06);border-bottom:1px solid rgba
   </div>
 </div>
 
+<!-- CANCELAMENTO NF -->
+<div id="page-cancel-nf" class="page"></div>
+
 <!-- MARKETPLACES -->
-<div id="page-mp-painel" class="page"></div>
 <div id="page-mp-abc" class="page"></div>
 <div id="page-mp-compra" class="page"></div>
 
@@ -379,72 +394,6 @@ tr.highlight-row td{background:rgba(245,158,11,.06);border-bottom:1px solid rgba
     <div class="chart-title">DRE Completo</div>
     <table id="dre-tbl"><tbody><tr><td class="loading">Carregando...</td></tr></tbody></table>
   </div>
-</div>
-
-<!-- DIVIDA FORNECEDORES -->
-<div id="page-divida" class="page">
-<style>
-.forn-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
-.forn-title{font-size:20px;font-weight:700;color:#e2e8f0}
-.forn-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
-.forn-tab{padding:7px 18px;border-radius:20px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#94a3b8;font-size:13px;font-weight:500;cursor:pointer;transition:all .18s}
-.forn-tab.active{background:rgba(239,68,68,.15);border-color:#f87171;color:#f87171;font-weight:700}
-.forn-tab.ativo{background:rgba(34,197,94,.12);border-color:#4ade80;color:#4ade80}
-.forn-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:22px}
-.forn-kpi{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:16px}
-.forn-kpi-lbl{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
-.forn-kpi-val{font-size:20px;font-weight:700}
-.forn-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
-.forn-search{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:8px 14px;color:#e2e8f0;font-size:13px;width:220px;outline:none}
-.forn-search::placeholder{color:#475569}
-.forn-tbl{width:100%;border-collapse:collapse;font-size:13px}
-.forn-tbl th{text-align:left;padding:10px 14px;color:#64748b;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid rgba(255,255,255,.07)}
-.forn-tbl td{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.04);color:#cbd5e1;vertical-align:middle}
-.forn-tbl tr:hover td{background:rgba(255,255,255,.02)}
-.forn-tbl .total-row td{font-weight:700;color:#e2e8f0;border-top:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03)}
-.forn-valor-neg{color:#f87171;font-weight:600}
-.forn-valor-pos{color:#4ade80;font-weight:600}
-.forn-badge-pago{background:rgba(34,197,94,.12);color:#4ade80;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px}
-.forn-badge-aberto{background:rgba(239,68,68,.12);color:#f87171;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px}
-.btn-baixar{padding:4px 12px;border-radius:6px;border:none;cursor:pointer;font-size:11px;font-weight:700;background:rgba(34,197,94,.15);color:#4ade80;transition:all .18s}
-.btn-baixar:hover{background:rgba(34,197,94,.3)}
-.btn-reabrir{padding:4px 12px;border-radius:6px;border:none;cursor:pointer;font-size:11px;font-weight:700;background:rgba(239,68,68,.12);color:#f87171;transition:all .18s}
-.btn-reabrir:hover{background:rgba(239,68,68,.25)}
-.forn-section-title{font-size:14px;font-weight:700;padding:12px 14px;border-radius:8px;margin-bottom:4px;display:flex;align-items:center;gap:8px}
-.forn-sec-aberto{background:rgba(239,68,68,.07);color:#f87171;border-left:3px solid #f87171}
-.forn-sec-pago{background:rgba(34,197,94,.06);color:#4ade80;border-left:3px solid #4ade80;margin-top:24px}
-</style>
-
-<div class="forn-header">
-  <div class="forn-title">💳 Despesas — Grupo VIP</div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#94a3b8">
-      De <input type="date" id="forn-dt1" class="forn-search" style="width:140px" onchange="fornRender()">
-    </label>
-    <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#94a3b8">
-      Até <input type="date" id="forn-dt2" class="forn-search" style="width:140px" onchange="fornRender()">
-    </label>
-    <button onclick="fornLimparData()" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:7px;color:#94a3b8;font-size:12px;padding:6px 12px;cursor:pointer">✖ Limpar</button>
-    <select id="forn-filtro-conta" class="forn-search" style="width:130px" onchange="fornRender()">
-      <option value="">Todas as contas</option>
-      <option value="Itaú">Itaú</option>
-      <option value="Sicoob">Sicoob</option>
-    </select>
-    <input class="forn-search" id="forn-search" placeholder="🔍 Buscar descrição..." oninput="fornRender()">
-    <label style="cursor:pointer;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);border-radius:7px;color:#38bdf8;font-size:12px;font-weight:700;padding:7px 14px;display:flex;align-items:center;gap:6px" title="Importar planilha Excel com lançamentos">
-      📥 Importar Excel
-      <input type="file" accept=".xlsx,.xls" style="display:none" onchange="fornImportarExcel(this)">
-    </label>
-    <button onclick="fornExcluirTodos()" style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);border-radius:7px;color:#f87171;font-size:12px;font-weight:700;padding:7px 14px;cursor:pointer;display:flex;align-items:center;gap:6px" title="Apaga todos os lançamentos para reimportar do zero">🗑️ Excluir Todos</button>
-    <button onclick="fornGerarPDF()" style="background:linear-gradient(135deg,#dc2626,#b91c1c);border:none;border-radius:7px;color:#fff;font-size:12px;font-weight:700;padding:7px 14px;cursor:pointer;display:flex;align-items:center;gap:6px">📄 Gerar PDF</button>
-  </div>
-</div>
-
-<div class="forn-kpis" id="forn-kpis"></div>
-
-
-
-<div id="forn-corpo"></div>
 </div>
 
 <!-- CUSTOS -->
@@ -488,6 +437,88 @@ tr.highlight-row td{background:rgba(245,158,11,.06);border-bottom:1px solid rgba
   <div class="table-box">
     <div class="chart-title">DRE Orçado — Grupo VIP 2027</div>
     <table id="orc-tbl"><tbody><tr><td class="loading">Carregando...</td></tr></tbody></table>
+  </div>
+</div>
+
+<!-- GERENCIAL 2027 -->
+<div id="page-gerencial2027" class="page">
+<style>
+.g27-title{font-size:20px;font-weight:700;color:#e2e8f0;margin-bottom:20px}
+.g27-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:28px}
+.g27-kpi{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:18px 20px}
+.g27-kpi-lbl{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px}
+.g27-kpi-val{font-size:22px;font-weight:800}
+.g27-kpi-sub{font-size:12px;color:#94a3b8;margin-top:4px}
+.g27-tbl-wrap{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;overflow:hidden;margin-bottom:28px}
+.g27-tbl-title{padding:16px 20px;font-size:14px;font-weight:700;color:#e2e8f0;border-bottom:1px solid rgba(255,255,255,.06)}
+.g27-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.g27-tbl th{text-align:right;padding:10px 14px;color:#64748b;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid rgba(255,255,255,.07)}
+.g27-tbl th:first-child{text-align:left}
+.g27-tbl td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.04);color:#cbd5e1;text-align:right}
+.g27-tbl td:first-child{text-align:left;color:#e2e8f0;font-weight:600}
+.g27-tbl tr:hover td{background:rgba(255,255,255,.025)}
+.g27-prev{color:#60a5fa}
+.g27-real{color:#4ade80}
+.g27-neg{color:#f87171}
+.g27-badge-prev{background:rgba(96,165,250,.12);color:#60a5fa;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px}
+.g27-badge-real{background:rgba(74,222,128,.12);color:#4ade80;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px}
+.g27-pct-pos{color:#4ade80;font-size:11px}
+.g27-pct-neg{color:#f87171;font-size:11px}
+</style>
+<div class="g27-title">📅 Gerencial 2027 — Previsto × Realizado</div>
+<div class="g27-kpis" id="g27-kpis"></div>
+<div class="g27-tbl-wrap">
+  <div class="g27-tbl-title">Receita Bruta — Previsto × Realizado</div>
+  <div style="overflow-x:auto"><table class="g27-tbl" id="g27-tbl-receita"><tbody><tr><td class="loading">Carregando...</td></tr></tbody></table></div>
+</div>
+<div class="g27-tbl-wrap">
+  <div class="g27-tbl-title">Resultado Líquido — Previsto × Realizado</div>
+  <div style="overflow-x:auto"><table class="g27-tbl" id="g27-tbl-resultado"><tbody><tr><td class="loading">Carregando...</td></tr></tbody></table></div>
+</div>
+<div class="charts-row">
+  <div class="chart-box"><div class="chart-title">Receita Bruta 2027 — Previsto vs Realizado</div><div class="chart-wrap"><canvas id="g27ChartReceita"></canvas></div></div>
+  <div class="chart-box"><div class="chart-title">Resultado Líquido 2027 — Previsto vs Realizado</div><div class="chart-wrap"><canvas id="g27ChartResultado"></canvas></div></div>
+</div>
+</div>
+
+<!-- VERBA COMPRAS -->
+<div id="page-verba-compras" class="page">
+  <div id="vc-kpis" class="kpis"></div>
+  <div class="charts-row">
+    <div class="chart-box" style="flex:2">
+      <div class="chart-title">Verba vs Gasto Programado por Mês</div>
+      <div class="chart-wrap"><canvas id="cVcBarras"></canvas></div>
+    </div>
+    <div class="chart-box" style="flex:1">
+      <div class="chart-title">Comprometimento Acumulado</div>
+      <div class="chart-wrap"><canvas id="cVcPct"></canvas></div>
+    </div>
+  </div>
+  <div class="charts-row">
+    <div class="chart-box" style="flex:1">
+      <div class="chart-title">Saldo Disponível por Mês</div>
+      <div class="chart-wrap"><canvas id="cVcSaldo"></canvas></div>
+    </div>
+    <div class="chart-box" style="flex:1">
+      <div class="chart-title">Distribuição Verba · Mês Atual</div>
+      <div class="chart-wrap"><canvas id="cVcDonut"></canvas></div>
+    </div>
+  </div>
+  <div class="table-box">
+    <div class="chart-title">Verba de Compras — Detalhe por Mês</div>
+    <table id="vc-tbl" style="width:100%;border-collapse:collapse;font-size:13px">
+      <thead>
+        <tr style="background:rgba(255,255,255,0.05)">
+          <th style="padding:10px;text-align:left;color:#94a3b8">Mês</th>
+          <th style="padding:10px;text-align:right;color:#94a3b8">Verba Total</th>
+          <th style="padding:10px;text-align:right;color:#94a3b8">Gasto Programado</th>
+          <th style="padding:10px;text-align:right;color:#94a3b8">Saldo Disponível</th>
+          <th style="padding:10px;text-align:right;color:#94a3b8">% Comprometido</th>
+          <th style="padding:10px;text-align:center;color:#94a3b8">Status</th>
+        </tr>
+      </thead>
+      <tbody id="vc-tbl-body"></tbody>
+    </table>
   </div>
 </div>
 
@@ -925,7 +956,8 @@ tr.highlight-row td{background:rgba(245,158,11,.06);border-bottom:1px solid rgba
 </div>
 <!-- /MARKETING -->
 
-<script>window.__INLINE_DATA__ = {"gerado_em":"05/11/2026 (Out/26)","fonte":"Resultado_Gerencial_2026.xlsx","dre":{"VIP":{"months":[{"mes":"Jan","mes_num":1,"ano":2026,"order":202601,"rBruta":435355.47,"devolucoes":35767.6,"impostos":33357.43,"rLiquida":366230.44,"cmv":217677.73,"lucroBruto":148552.71,"dPessoal":7469.95,"dMarketing":0.0,"dTaxas":100405.73,"dFinanc":6602.0,"dOutras":1355.83,"ebitda":32719.2,"depreciacao":1500.0,"ebit":31219.2,"lucroLiquido":31219.2},{"mes":"Fev","mes_num":2,"ano":2026,"order":202602,"rBruta":363193.79,"devolucoes":32416.02,"impostos":26547.95,"rLiquida":304229.82,"cmv":181596.9,"lucroBruto":122632.92,"dPessoal":7437.69,"dMarketing":0.0,"dTaxas":85892.13,"dFinanc":6602.0,"dOutras":0.0,"ebitda":22701.1,"depreciacao":1500.0,"ebit":21201.1,"lucroLiquido":21201.1},{"mes":"Mar","mes_num":3,"ano":2026,"order":202603,"rBruta":446257.54,"devolucoes":37449.16,"impostos":35210.91,"rLiquida":373597.47,"cmv":223128.77,"lucroBruto":150468.7,"dPessoal":7437.69,"dMarketing":440.0,"dTaxas":105426.96,"dFinanc":6602.0,"dOutras":1762.87,"ebitda":29239.18,"depreciacao":1500.0,"ebit":27739.18,"lucroLiquido":27739.18},{"mes":"Abr","mes_num":4,"ano":2026,"order":202604,"rBruta":545913.33,"devolucoes":48939.5,"impostos":40028.44,"rLiquida":456945.39,"cmv":272956.66,"lucroBruto":183988.72,"dPessoal":7437.69,"dMarketing":0.0,"dTaxas":78212.99,"dFinanc":6602.0,"dOutras":1281.55,"ebitda":90454.49,"depreciacao":1500.0,"ebit":88954.49,"lucroLiquido":88954.49},{"mes":"Mai","mes_num":5,"ano":2026,"order":202605,"rBruta":415605.03,"devolucoes":36483.87,"impostos":31088.27,"rLiquida":348032.89,"cmv":207802.51,"lucroBruto":140230.37,"dPessoal":7437.69,"dMarketing":649.0,"dTaxas":94505.92,"dFinanc":6602.0,"dOutras":878.97,"ebitda":30805.79,"depreciacao":1500.0,"ebit":29305.79,"lucroLiquido":29305.79},{"mes":"Jun","mes_num":6,"ano":2026,"order":202606,"rBruta":404628.91,"devolucoes":41482.2,"impostos":37601.78,"rLiquida":325544.93,"cmv":202314.45,"lucroBruto":123230.47,"dPessoal":7437.69,"dMarketing":0.0,"dTaxas":88248.43,"dFinanc":6602.0,"dOutras":1281.55,"ebitda":19660.8,"depreciacao":1500.0,"ebit":18160.8,"lucroLiquido":18160.8},{"mes":"Jul","mes_num":7,"ano":2026,"order":202607,"rBruta":447245.34,"devolucoes":45344.68,"impostos":35779.63,"rLiquida":366121.03,"cmv":223622.67,"lucroBruto":142498.36,"dPessoal":7437.69,"dMarketing":0.0,"dTaxas":98967.57,"dFinanc":6602.0,"dOutras":843.7,"ebitda":28647.4,"depreciacao":1500.0,"ebit":27147.4,"lucroLiquido":27147.4},{"mes":"Ago","mes_num":8,"ano":2026,"order":202608,"rBruta":443219.91,"devolucoes":68856.0,"impostos":35457.59,"rLiquida":338906.32,"cmv":221609.95,"lucroBruto":117296.36,"dPessoal":7437.69,"dMarketing":0.0,"dTaxas":100972.8,"dFinanc":6602.0,"dOutras":881.17,"ebitda":1402.7,"depreciacao":1500.0,"ebit":-97.3,"lucroLiquido":-97.3},{"mes":"Set","mes_num":9,"ano":2026,"order":202609,"rBruta":340375.31,"devolucoes":45524.0,"impostos":27230.02,"rLiquida":267621.29,"cmv":170187.65,"lucroBruto":97433.63,"dPessoal":8423.52,"dMarketing":0.0,"dTaxas":76953.36,"dFinanc":6602.0,"dOutras":881.17,"ebitda":4573.58,"depreciacao":1500.0,"ebit":3073.58,"lucroLiquido":3073.58},{"mes":"Out","mes_num":10,"ano":2026,"order":202610,"rBruta":337653.84,"devolucoes":32761.56,"impostos":27012.31,"rLiquida":277879.97,"cmv":168826.92,"lucroBruto":109053.05,"dPessoal":9807.74,"dMarketing":0.0,"dTaxas":74054.8,"dFinanc":6602.0,"dOutras":843.7,"ebitda":17744.81,"depreciacao":1500.0,"ebit":16244.81,"lucroLiquido":16244.81}],"color":"#00C9A7","accent":"#00856E","label":"VIP MX"},"VIDAL":{"months":[{"mes":"Jan","mes_num":1,"ano":2026,"order":202601,"rBruta":196570.68,"devolucoes":16052.56,"impostos":8842.69,"rLiquida":171675.43,"cmv":98285.34,"lucroBruto":73390.09,"dPessoal":17178.31,"dMarketing":0.0,"dTaxas":22834.91,"dFinanc":0.0,"dOutras":5895.79,"ebitda":27481.08,"depreciacao":0.0,"ebit":27481.08,"lucroLiquido":27481.08},{"mes":"Fev","mes_num":2,"ano":2026,"order":202602,"rBruta":167144.26,"devolucoes":15713.91,"impostos":8921.7,"rLiquida":142508.65,"cmv":83572.13,"lucroBruto":58936.52,"dPessoal":17178.31,"dMarketing":0.0,"dTaxas":32636.18,"dFinanc":0.0,"dOutras":8100.0,"ebitda":1022.03,"depreciacao":0.0,"ebit":1022.03,"lucroLiquido":1022.03},{"mes":"Mar","mes_num":3,"ano":2026,"order":202603,"rBruta":229018.47,"devolucoes":16504.29,"impostos":10958.27,"rLiquida":201555.91,"cmv":114509.24,"lucroBruto":87046.68,"dPessoal":17978.31,"dMarketing":440.0,"dTaxas":39540.71,"dFinanc":0.0,"dOutras":6444.98,"ebitda":23082.68,"depreciacao":0.0,"ebit":23082.68,"lucroLiquido":23082.68},{"mes":"Abr","mes_num":4,"ano":2026,"order":202604,"rBruta":251047.64,"devolucoes":22130.3,"impostos":11197.46,"rLiquida":217719.88,"cmv":125523.82,"lucroBruto":92196.06,"dPessoal":19177.31,"dMarketing":0.0,"dTaxas":45916.15,"dFinanc":0.0,"dOutras":6892.01,"ebitda":20210.59,"depreciacao":0.0,"ebit":20210.59,"lucroLiquido":20210.59},{"mes":"Mai","mes_num":5,"ano":2026,"order":202605,"rBruta":249143.27,"devolucoes":20306.36,"impostos":12220.29,"rLiquida":216616.62,"cmv":124571.63,"lucroBruto":92044.98,"dPessoal":19613.31,"dMarketing":1149.0,"dTaxas":45920.21,"dFinanc":0.0,"dOutras":7004.17,"ebitda":19507.29,"depreciacao":0.0,"ebit":19507.29,"lucroLiquido":19507.29},{"mes":"Jun","mes_num":6,"ano":2026,"order":202606,"rBruta":209719.42,"devolucoes":17831.35,"impostos":8786.62,"rLiquida":183101.45,"cmv":104859.71,"lucroBruto":78241.74,"dPessoal":19753.78,"dMarketing":0.0,"dTaxas":31871.32,"dFinanc":0.0,"dOutras":7004.17,"ebitda":19612.47,"depreciacao":0.0,"ebit":19612.47,"lucroLiquido":19612.47},{"mes":"Jul","mes_num":7,"ano":2026,"order":202607,"rBruta":258689.12,"devolucoes":17138.28,"impostos":14859.3,"rLiquida":226691.54,"cmv":129344.56,"lucroBruto":97346.98,"dPessoal":19009.78,"dMarketing":0.0,"dTaxas":42097.61,"dFinanc":0.0,"dOutras":7004.17,"ebitda":29235.42,"depreciacao":0.0,"ebit":29235.42,"lucroLiquido":29235.42},{"mes":"Ago","mes_num":8,"ano":2026,"order":202608,"rBruta":281032.88,"devolucoes":20859.86,"impostos":17864.95,"rLiquida":242308.08,"cmv":140516.44,"lucroBruto":101791.64,"dPessoal":19009.78,"dMarketing":0.0,"dTaxas":47408.76,"dFinanc":0.0,"dOutras":7004.17,"ebitda":28368.92,"depreciacao":0.0,"ebit":28368.92,"lucroLiquido":28368.92},{"mes":"Set","mes_num":9,"ano":2026,"order":202609,"rBruta":250324.58,"devolucoes":16539.59,"impostos":14848.27,"rLiquida":218936.71,"cmv":125162.29,"lucroBruto":93774.42,"dPessoal":19009.78,"dMarketing":0.0,"dTaxas":37589.98,"dFinanc":981.12,"dOutras":7004.17,"ebitda":29189.37,"depreciacao":0.0,"ebit":29189.37,"lucroLiquido":29189.37},{"mes":"Out","mes_num":10,"ano":2026,"order":202610,"rBruta":266148.23,"devolucoes":17255.14,"impostos":16706.84,"rLiquida":232186.25,"cmv":133074.11,"lucroBruto":99112.13,"dPessoal":21133.21,"dMarketing":0.0,"dTaxas":45627.89,"dFinanc":981.12,"dOutras":11023.3,"ebitda":20346.61,"depreciacao":0.0,"ebit":20346.61,"lucroLiquido":20346.61}],"color":"#6C63FF","accent":"#4B44CC","label":"VIDAL"},"V3":{"months":[{"mes":"Jan","mes_num":1,"ano":2026,"order":202601,"rBruta":2706.0,"devolucoes":0.0,"impostos":311.19,"rLiquida":2394.81,"cmv":1353.0,"lucroBruto":1041.81,"dPessoal":0.0,"dMarketing":0.0,"dTaxas":578.0,"dFinanc":0.0,"dOutras":0.0,"ebitda":463.81,"depreciacao":0.0,"ebit":463.81,"lucroLiquido":463.81},{"mes":"Fev","mes_num":2,"ano":2026,"order":202602,"rBruta":3774.1,"devolucoes":330.47,"impostos":434.02,"rLiquida":3009.61,"cmv":1887.05,"lucroBruto":1122.56,"dPessoal":0.0,"dMarketing":0.0,"dTaxas":671.91,"dFinanc":0.0,"dOutras":0.0,"ebitda":450.65,"depreciacao":0.0,"ebit":450.65,"lucroLiquido":450.65},{"mes":"Mar","mes_num":3,"ano":2026,"order":202603,"rBruta":3913.0,"devolucoes":0.0,"impostos":450.0,"rLiquida":3463.01,"cmv":1956.5,"lucroBruto":1506.51,"dPessoal":0.0,"dMarketing":0.0,"dTaxas":1205.54,"dFinanc":0.0,"dOutras":0.0,"ebitda":300.97,"depreciacao":0.0,"ebit":300.97,"lucroLiquido":300.97},{"mes":"Abr","mes_num":4,"ano":2026,"order":202604,"rBruta":3918.0,"devolucoes":286.5,"impostos":450.57,"rLiquida":3180.93,"cmv":1959.0,"lucroBruto":1221.93,"dPessoal":0.0,"dMarketing":0.0,"dTaxas":1118.0,"dFinanc":0.0,"dOutras":0.0,"ebitda":103.93,"depreciacao":0.0,"ebit":103.93,"lucroLiquido":103.93},{"mes":"Mai","mes_num":5,"ano":2026,"order":202605,"rBruta":4883.87,"devolucoes":638.74,"impostos":561.65,"rLiquida":3683.48,"cmv":2441.93,"lucroBruto":1241.55,"dPessoal":0.0,"dMarketing":0.0,"dTaxas":1509.68,"dFinanc":0.0,"dOutras":0.0,"ebitda":-268.13,"depreciacao":0.0,"ebit":-268.13,"lucroLiquido":-268.13},{"mes":"Jun","mes_num":6,"ano":2026,"order":202606,"rBruta":2998.14,"devolucoes":801.85,"impostos":344.79,"rLiquida":1851.5,"cmv":1499.07,"lucroBruto":352.43,"dPessoal":0.0,"dMarketing":0.0,"dTaxas":850.98,"dFinanc":0.0,"dOutras":0.0,"ebitda":-498.55,"depreciacao":0.0,"ebit":-498.55,"lucroLiquido":-498.55},{"mes":"Jul","mes_num":7,"ano":2026,"order":202607,"rBruta":3806.95,"devolucoes":526.15,"impostos":437.8,"rLiquida":2843.0,"cmv":1903.47,"lucroBruto":939.53,"dPessoal":0.0,"dMarketing":0.0,"dTaxas":1309.18,"dFinanc":0.0,"dOutras":0.0,"ebitda":-369.65,"depreciacao":0.0,"ebit":-369.65,"lucroLiquido":-369.65},{"mes":"Ago","mes_num":8,"ano":2026,"order":202608,"rBruta":6840.84,"devolucoes":1390.14,"impostos":786.7,"rLiquida":4664.0,"cmv":3420.42,"lucroBruto":1243.58,"dPessoal":0.0,"dMarketing":0.0,"dTaxas":1715.37,"dFinanc":0.0,"dOutras":0.0,"ebitda":-471.79,"depreciacao":0.0,"ebit":-471.79,"lucroLiquido":-471.79},{"mes":"Set","mes_num":9,"ano":2026,"order":202609,"rBruta":5797.08,"devolucoes":53.16,"impostos":666.66,"rLiquida":5077.26,"cmv":2898.54,"lucroBruto":2178.72,"dPessoal":0.0,"dMarketing":0.0,"dTaxas":1542.46,"dFinanc":0.0,"dOutras":0.0,"ebitda":636.26,"depreciacao":0.0,"ebit":636.26,"lucroLiquido":636.26},{"mes":"Out","mes_num":10,"ano":2026,"order":202610,"rBruta":39411.52,"devolucoes":2992.56,"impostos":4532.32,"rLiquida":31886.64,"cmv":19705.76,"lucroBruto":12180.88,"dPessoal":0.0,"dMarketing":0.0,"dTaxas":9789.25,"dFinanc":0.0,"dOutras":0.0,"ebitda":2391.63,"depreciacao":0.0,"ebit":2391.63,"lucroLiquido":2391.63}],"color":"#F5A623","accent":"#C47E00","label":"V3"},"GRUPO":{"months":[{"mes":"Jan","mes_num":1,"ano":2026,"order":202601,"rBruta":634632.15,"devolucoes":51820.16,"impostos":42511.31,"rLiquida":540300.68,"cmv":317316.07,"lucroBruto":222984.61,"dPessoal":24648.26,"dMarketing":0.0,"dTaxas":123818.64,"dFinanc":6602.0,"dOutras":7251.62,"ebitda":60664.09,"depreciacao":1500.0,"ebit":59164.09,"lucroLiquido":59164.09},{"mes":"Fev","mes_num":2,"ano":2026,"order":202602,"rBruta":534112.15,"devolucoes":48460.4,"impostos":35903.67,"rLiquida":449748.08,"cmv":267056.08,"lucroBruto":182692.0,"dPessoal":24616.0,"dMarketing":0.0,"dTaxas":119200.22,"dFinanc":6602.0,"dOutras":8100.0,"ebitda":24173.78,"depreciacao":1500.0,"ebit":22673.78,"lucroLiquido":22673.78},{"mes":"Mar","mes_num":3,"ano":2026,"order":202603,"rBruta":679189.01,"devolucoes":53953.45,"impostos":46619.18,"rLiquida":578616.39,"cmv":339594.51,"lucroBruto":239021.89,"dPessoal":25416.0,"dMarketing":880.0,"dTaxas":146173.21,"dFinanc":6602.0,"dOutras":8207.85,"ebitda":52622.83,"depreciacao":1500.0,"ebit":51122.83,"lucroLiquido":51122.83},{"mes":"Abr","mes_num":4,"ano":2026,"order":202604,"rBruta":800878.97,"devolucoes":71356.3,"impostos":51676.47,"rLiquida":677846.2,"cmv":400439.48,"lucroBruto":277406.71,"dPessoal":26615.0,"dMarketing":0.0,"dTaxas":125247.14,"dFinanc":6602.0,"dOutras":8173.56,"ebitda":110769.01,"depreciacao":1500.0,"ebit":109269.01,"lucroLiquido":109269.01},{"mes":"Mai","mes_num":5,"ano":2026,"order":202605,"rBruta":669632.17,"devolucoes":57428.97,"impostos":43870.21,"rLiquida":568332.99,"cmv":334816.07,"lucroBruto":233516.9,"dPessoal":27051.0,"dMarketing":1798.0,"dTaxas":141935.81,"dFinanc":6602.0,"dOutras":7883.14,"ebitda":50044.95,"depreciacao":1500.0,"ebit":48544.95,"lucroLiquido":48544.95},{"mes":"Jun","mes_num":6,"ano":2026,"order":202606,"rBruta":617346.47,"devolucoes":60115.4,"impostos":46733.19,"rLiquida":510497.88,"cmv":308673.23,"lucroBruto":201824.64,"dPessoal":27191.47,"dMarketing":0.0,"dTaxas":120970.73,"dFinanc":6602.0,"dOutras":8285.72,"ebitda":38774.72,"depreciacao":1500.0,"ebit":37274.72,"lucroLiquido":37274.72},{"mes":"Jul","mes_num":7,"ano":2026,"order":202607,"rBruta":709741.41,"devolucoes":63009.11,"impostos":51076.73,"rLiquida":595655.57,"cmv":354870.7,"lucroBruto":240784.87,"dPessoal":26447.47,"dMarketing":0.0,"dTaxas":142374.36,"dFinanc":6602.0,"dOutras":7847.87,"ebitda":57513.17,"depreciacao":1500.0,"ebit":56013.17,"lucroLiquido":56013.17},{"mes":"Ago","mes_num":8,"ano":2026,"order":202608,"rBruta":731093.63,"devolucoes":91106.0,"impostos":54109.24,"rLiquida":585878.4,"cmv":365546.81,"lucroBruto":220331.58,"dPessoal":26447.47,"dMarketing":0.0,"dTaxas":150096.93,"dFinanc":6602.0,"dOutras":7885.34,"ebitda":29299.83,"depreciacao":1500.0,"ebit":27799.83,"lucroLiquido":27799.83},{"mes":"Set","mes_num":9,"ano":2026,"order":202609,"rBruta":596496.97,"devolucoes":62116.75,"impostos":42744.95,"rLiquida":491635.26,"cmv":298248.48,"lucroBruto":193386.77,"dPessoal":27433.3,"dMarketing":0.0,"dTaxas":116085.8,"dFinanc":7583.12,"dOutras":7885.34,"ebitda":34399.21,"depreciacao":1500.0,"ebit":32899.21,"lucroLiquido":32899.21},{"mes":"Out","mes_num":10,"ano":2026,"order":202610,"rBruta":643213.59,"devolucoes":53009.26,"impostos":48251.47,"rLiquida":541952.86,"cmv":321606.79,"lucroBruto":220346.06,"dPessoal":30940.95,"dMarketing":0.0,"dTaxas":129471.94,"dFinanc":7583.12,"dOutras":11867.0,"ebitda":40483.05,"depreciacao":1500.0,"ebit":38983.05,"lucroLiquido":38983.05}],"color":"#a855f7","accent":"#c084fc","label":"Grupo VIP"}},"plano":{"VIP":{"linhas":[{"label":"Receita Bruta","tipo":"item","vals":[435355.47,363193.79000000004,446257.54000000004,545913.33,415605.02999999997,404628.91,447245.34,443219.91,340375.31,337653.83999999997,369287.72,0.0]},{"label":"VENDAS MERCADO LIVRE  - VIP MX","tipo":"item","vals":[413271.86,347450.9,412851.33,507580.01,390663.79,384556.12,418079.38,420720.0,320639.0,310748.75999999995,342494.67,0.0]},{"label":"VENDAS AMAZON - VIP MX","tipo":"item","vals":[10223.04,0.0,0,0,0,0,0,0,0,0,0.0,0.0]},{"label":"VENDAS SHOPEE  - VIP MX","tipo":"item","vals":[11860.57,15742.89,33406.21,38333.32,24941.24,20072.79,29165.96,22499.91,19736.31,26905.08,26793.05,0.0]},{"label":"VENDAS TIKTOK SHOP  - VIP MX","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"RENDIMENTOS","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"(-) Despesas do Negócio","tipo":"item","vals":[437864.68,387586.35000000003,462758.54000000004,406649.69,497107.55000000005,506657.80000000005,562999.1272,576941.9828,536019.0048,451247.5572,418780.04000000004,0.0]},{"label":"Despesas de pessoal","tipo":"item","vals":[7603.14,7603.14,7603.14,7603.14,7603.14,7603.14,7603.14,7603.14,8588.970000000001,9973.19,10848.519999999999,0.0]},{"label":"Folha","tipo":"item","vals":[6042.47,6042.47,6042.47,6042.47,6042.47,6042.47,6042.47,6042.47,7028.3,8412.52,5965.749999999999,0.0]},{"label":"INSS Folha","tipo":"item","vals":[964.42,964.42,964.42,964.42,964.42,964.42,964.42,964.42,964.42,964.42,964.42,0.0]},{"label":"FGTS Folha","tipo":"item","vals":[596.25,596.25,596.25,596.25,596.25,596.25,596.25,596.25,596.25,596.25,596.25,0.0]},{"label":"Férias","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"13° Salario","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,3322.1,0.0]},{"label":"Comissões","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Premiações","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Consultorias e acessorias","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Financeira","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Contabil","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Marketing","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas gerais","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Aluguel","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Condominio","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Agua","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Luz","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Internet","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Cartão de Credito Itau","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Compra de Perifericos - Tecnologia","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Compra de Perifericos - Operação","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Tecnologia","tipo":"item","vals":[200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,700.0,0.0]},{"label":"Bling","tipo":"item","vals":[200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,0.0]},{"label":"Olist","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Maggis5","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,500.0,0.0]},{"label":"Despesas de Vendas","tipo":"item","vals":[254128.78,228525.11,270466.37,225263.62,320824.35,325120.25,368702.11,357450.45,371120.64999999997,300843.7,252606.05,0.0]},{"label":"Despesas de materia prima","tipo":"item","vals":[252772.95,228525.11,268703.5,223982.07,319945.38,323838.7,367858.41,356569.28,370239.48,300000.0,251503.62,0.0]},{"label":"Caixas de papelão","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Frentes - logistca","tipo":"item","vals":[1355.83,0.0,1762.87,1281.55,878.97,1281.55,843.7,881.17,881.17,843.7,1102.4299999999998,0.0]},{"label":"Despesas de marketing","tipo":"item","vals":[0.0,0.0,440.0,0.0,649.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Influencer","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Decoração","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Comidas e Bebidas","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Videomake","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Registro de marca","tipo":"item","vals":[0.0,0.0,440.0,0.0,649.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Patrocinios","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Impostos","tipo":"item","vals":[33357.43,26547.95,35210.91,40028.439999999995,31088.27,37601.78,35779.6272,35457.5928,27230.0248,27012.3072,32635.77,0.0]},{"label":"Guia Simples","tipo":"item","vals":[33357.43,26547.95,35210.91,40028.439999999995,31088.27,37601.78,35779.6272,35457.5928,27230.0248,27012.3072,32635.77,0.0]},{"label":"Guia Complemnetar","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas financeiras","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Taxas plataforma","tipo":"item","vals":[100405.73,85892.13,105426.96,78212.99,94505.92000000001,88248.43,98967.57,100972.8,76953.36,74054.8,80426.8,0.0]},{"label":"Cancelamentos e Remmbolso","tipo":"item","vals":[35767.6,32416.02,37449.16,48939.5,36483.87,41482.2,45344.68,68856.0,45524.0,32761.56,35660.9,0.0]},{"label":"Financiamentos","tipo":"item","vals":[6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,0.0]},{"label":"Pronamp","tipo":"item","vals":[6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,0]},{"label":"Resultado","tipo":"total","vals":[-2509.210000000021,-24392.559999999998,-16501.0,139263.63999999996,-81502.52000000008,-102028.89000000007,-115753.78719999996,-133722.07280000002,-195643.6948,-113593.71720000001,-49492.320000000065,0.0]}],"meses":["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"],"color":"#6366f1","accent":"#818cf8"},"VIDAL":{"linhas":[{"label":"Receita Bruta","tipo":"item","vals":[196570.68000000002,167144.25999999998,229018.47,251047.64,249143.27,209719.42,258689.12,281032.88,250324.58,266148.23,211548.22,0.0]},{"label":"VENDAS LOJA FISICA","tipo":"item","vals":[44021.86,29797.32,56728.92,58148.23,40471.71,43887.08,72947.88,57721.03,64721.17,57312.69,48503.63,0.0]},{"label":"VENDAS MERCADO LIVRE - VIDAL","tipo":"item","vals":[138853.28,120539.51,144159.46,170208.59,177146.34,128866.0,167599.27,189635.06,150359.93,180837.21,150216.16,0.0]},{"label":"VENDAS SHOPEE - VIDAL","tipo":"item","vals":[13695.54,16807.43,28130.09,22690.82,31525.22,36966.34,18141.97,33676.79,35243.48,27998.33,12828.43,0.0]},{"label":"VENDAS AMAZON  - VIDAL","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"VENDAS TIKTOK SHOP  - VIDAL","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"RENDIMENTOS","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"(-) Despesas do Negócio","tipo":"item","vals":[72644.26,87449.44,104276.63,137648.68,160806.05,131564.18,139650.2592,300975.5096,215772.18759999998,218732.3432,268604.71,0.0]},{"label":"Despesas de pessoal","tipo":"item","vals":[17178.31,17178.31,17978.31,19177.31,19613.31,19753.78,19009.78,19009.78,19009.78,21133.21,21972.37,0.0]},{"label":"Folha","tipo":"item","vals":[17000.0,17000.0,17800.0,18999.0,19435.0,19435.0,18691.0,18691.0,18691.0,20381.0,20381.06,0.0]},{"label":"INSS Folha","tipo":"item","vals":[178.31,178.31,178.31,178.31,178.31,318.78,318.78,318.78,318.78,459.25,459.25,0.0]},{"label":"FGTS Folha","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,292.96,292.96,0.0]},{"label":"Férias","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"13° Salario","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,839.1,0.0]},{"label":"Comissões","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Premiações","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Consultorias e acessorias","tipo":"item","vals":[1640.0,1640.0,1640.0,1640.0,1640.0,1640.0,2420.0,2420.0,2420.0,2420.0,7730.0,0.0]},{"label":"Financeira","tipo":"item","vals":[1000.0,1000.0,1000.0,1000.0,1000.0,1000.0,1000.0,1000.0,1000.0,1000.0,6200.0,0.0]},{"label":"Contabil","tipo":"item","vals":[640.0,640.0,640.0,640.0,640.0,640.0,640.0,640.0,640.0,640.0,640.0,0.0]},{"label":"Marketing","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,780.0,780.0,780.0,780.0,890.0,0.0]},{"label":"Despesas gerais","tipo":"item","vals":[5895.79,8100.0,6444.98,6892.01,7004.17,7004.17,7004.17,8437.380000000001,8437.380000000001,12456.51,11367.05,0.0]},{"label":"Aluguel","tipo":"item","vals":[2000.0,2000.0,2000.0,2000.0,2000.0,2000.0,2000.0,3300.0,3300.0,3300.0,3300.0,0.0]},{"label":"Condominio","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,133.21,133.21,133.21,133.21,0.0]},{"label":"Agua","tipo":"item","vals":[250.0,250.0,250.0,250.0,250.0,250.0,250.0,250.0,250.0,250.0,0.0,0.0]},{"label":"Luz","tipo":"item","vals":[850.0,850.0,850.0,850.0,850.0,850.0,850.0,850.0,850.0,850.0,772.9,0.0]},{"label":"Internet","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Cartão de Credito Sicoob","tipo":"item","vals":[2795.79,5000.0,2844.98,3393.01,3904.17,3904.17,3904.17,3904.17,3904.17,7923.3,7160.94,0.0]},{"label":"Compra de Perifericos - Tecnologia","tipo":"item","vals":[0.0,0.0,500.0,399.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Compra de Perifericos - Operação","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Tecnologia","tipo":"item","vals":[200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,0.0]},{"label":"Bling","tipo":"item","vals":[200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,0.0]},{"label":"Olist","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Claude","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas de Vendas","tipo":"item","vals":[0.0,3059.34,10570.07,30495.45,52752.71,44476.94,36921.12,184774.78,115746.06,101951.63,157147.38,0.0]},{"label":"Despesas de materia prima","tipo":"item","vals":[0.0,3059.34,10570.07,30495.45,52752.71,44476.94,36921.12,184774.78,115746.06,101951.63,157147.38,0.0]},{"label":"Caixas de papelão","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Frentes - logistca","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas de marketing","tipo":"item","vals":[0.0,0.0,440.0,0.0,1149.0,0.0,0.0,0.0,0.0,0.0,130.0,0.0]},{"label":"Influencer","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Decoração","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Comidas e Bebidas","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Videomake","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,130.0,0.0]},{"label":"Registro de marca","tipo":"item","vals":[0.0,0.0,440.0,0.0,649.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Patrocinios","tipo":"item","vals":[0.0,0.0,0.0,0.0,500.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Impostos","tipo":"item","vals":[8842.69,8921.699999999999,10958.27,11197.46,12220.29,8786.62,14859.2992,17864.948,14848.2728,16706.8432,17286.95,0.0]},{"label":"Guia Simples","tipo":"item","vals":[8842.69,8921.699999999999,10958.27,11197.46,12220.29,8786.62,14859.2992,17864.948,14848.2728,16706.8432,17286.95,0.0]},{"label":"Guia Complemnetar","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas financeiras","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Taxas plataforma","tipo":"item","vals":[22834.91,32636.18,39540.71,45916.149999999994,45920.21,31871.32,42097.61,47408.765,37589.9825,45627.89,37471.63,0.0]},{"label":"Cancelamentos e Remmbolso","tipo":"item","vals":[16052.56,15713.91,16504.29,22130.3,20306.36,17831.35,17138.28,20859.8566,16539.5923,17255.14,14318.21,0.0]},{"label":"Financiamentos","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,981.12,981.12,981.12,0.0]},{"label":"Energia solar - Sicoob","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,981.12,981.12,981.12,0]},{"label":"Resultado","tipo":"total","vals":[123926.42000000003,79694.81999999998,124741.84,113398.96000000002,88337.22,78155.24000000002,119038.8608,-19942.629599999986,34552.39240000001,47415.88679999998,-57056.49000000002,0.0]}],"meses":["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"],"color":"#10b981","accent":"#34d399"},"V3":{"linhas":[{"label":"Receita Bruta","tipo":"item","vals":[2706.0,3774.1,3913.0,3918.0,4883.87,2998.14,3806.95,6840.84,5797.08,39411.52,110407.35,0.0]},{"label":"VENDAS MERCADO LIVRE  - V3","tipo":"item","vals":[2706.0,3774.1,3913.0,3918.0,4883.87,2998.14,3806.95,6840.84,5797.08,39411.52,110407.35,0.0]},{"label":"VENDAS AMAZON - V3","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"VENDAS SHOPEE  - V3","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"VENDAS TIKTOK SHOP  - V3","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"RENDIMENTOS","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"(-) Despesas do Negócio","tipo":"item","vals":[578.0,1002.38,1205.54,1404.5,2148.42,1652.83,1835.33,3105.51,1595.6200000000001,12781.81,36313.01,0.0]},{"label":"Despesas de pessoal","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Folha","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"INSS Folha","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"FGTS Folha","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Férias","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"13° Salario","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Comissões","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Premiações","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Consultorias e acessorias","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Financeira","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Contabil","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Marketing","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas gerais","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Aluguel","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Condominio","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Agua","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Luz","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Internet","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Cartão de Credito Sicoob","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Compra de Perifericos - Tecnologia","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Compra de Perifericos - Operação","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Tecnologia","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Bling","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Olist","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Claude","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas de Vendas","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas de materia prima","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Caixas de papelão","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Frentes - logistca","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas de marketing","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Influencer","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Decoração","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Comidas e Bebidas","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Videomake","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Registro de marca","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Patrocinios","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Impostos","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Guia Simples","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Guia Complemnetar","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas financeiras","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Taxas plataforma","tipo":"item","vals":[578.0,671.91,1205.54,1118.0,1509.68,850.98,1309.18,1715.37,1542.46,9789.25,27010.64,0.0]},{"label":"Cancelamentos e Remmbolso","tipo":"item","vals":[0.0,330.47,0.0,286.5,638.74,801.85,526.15,1390.14,53.16,2992.56,9302.37,0.0]},{"label":"Financiamentos","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"-","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Resultado","tipo":"total","vals":[2128.0,2771.72,2707.46,2513.5,2735.45,1345.31,1971.62,3735.33,4201.46,26629.71,74094.34,0.0]}],"meses":["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"],"color":"#f59e0b","accent":"#fbbf24"}},"divida":{"pagas":{"VIP":{"Jan":252772.95,"Fev":228525.11,"Mar":268703.5,"Abr":223982.07,"Mai":319945.38,"Jun":323838.7,"Jul":367858.41,"Ago":162702.7},"VIDAL":{"Fev":3059.0,"Mar":10570.07,"Abr":30495.45,"Mai":52752.71,"Jun":18754.78,"Jul":36921.12},"GRUPO":{"Abr":254477.52000000002,"Ago":162702.7,"Jul":404779.52999999997,"Mar":279273.57,"Jan":252772.95,"Jun":342593.48,"Fev":231584.11,"Mai":372698.09}},"a_pagar":{"VIP":{"Ago":189907.02,"Set":280175.71,"Out":196376.26,"Nov":134655.46,"Dez":55264.48},"GRUPO":{"Ago":189907.02,"Set":280175.71,"Out":196376.26,"Nov":134655.46,"Dez":55264.48}}},"custos":{"fixo":[{"label":"Água","valor":250.0,"vencimento":"Dia 10"},{"label":"Aluguel + Condomínio","valor":2150.0,"vencimento":"Dia 10"},{"label":"Bling","valor":450.0,"vencimento":"-"},{"label":"Cartão de Crédito","valor":5000.0,"vencimento":"Dia 11"},{"label":"CEFO","valor":6200.0,"vencimento":"Dia 05"},{"label":"Consultoria Contábil","valor":640.0,"vencimento":"Dia 20"},{"label":"Despesas de Venda","valor":2000.0,"vencimento":"-"},{"label":"Despesas Pessoal","valor":11776.01,"vencimento":"Dia 05"},{"label":"Financiamento Energia Solar","valor":982.0,"vencimento":"Dia 01"},{"label":"Financiamento Pronamp","valor":6602.0,"vencimento":"Dia 16"},{"label":"Internet","valor":0.0,"vencimento":"Dia 30"},{"label":"Luz","valor":850.0,"vencimento":"Dia 10"},{"label":"Marketing","valor":780.0,"vencimento":"Dia 20"},{"label":"Retirada (prolabore)","valor":20000.0,"vencimento":"Dia 05"}],"variavel":[{"label":"Matéria Prima","valor":300000.0},{"label":"Marketing","valor":4000.0},{"label":"Impostos","valor":56000.0},{"label":"Taxas das Plataformas","valor":155000.0},{"label":"Cancelamentos e Reembolsos","valor":55000.0}],"total_fixo":57680.01,"total_variavel":570000.0,"total":627680.01},"gerencial2027":{"linhas":[{"label":"Receita Bruta","tipo":"item","prev":[584550.0,584550.0,584550.0,602086.5,620149.095,638753.5678500001,657916.1748855001,677653.6601320652,697983.2699360269,718922.7680341076,740490.451075131,762705.1646073848],"real":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"VENDAS MERCADO LIVRE - VIP","tipo":"item","prev":[280000.0,280000.0,280000.0,288400.0,297052.0,305963.56,315142.4668,324596.740804,334334.64302812,344364.6823189636,354695.62278853246,365336.49147218844],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS AMAZON - VIP","tipo":"item","prev":[3000.0,3000.0,3000.0,3090.0,3182.7,3278.1809999999996,3376.5264299999994,3477.8222228999994,3582.1568895869996,3689.6215962746096,3800.310244162848,3914.3195514877334],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS SHOPEE - VIP","tipo":"item","prev":[18000.0,18000.0,18000.0,18540.0,19096.2,19669.086,20259.15858,20866.933337399998,21492.941337522,22137.72957764766,22801.86146497709,23485.917308926404],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS LOJA FISICA","tipo":"item","prev":[45000.0,45000.0,45000.0,46350.0,47740.5,49172.715,50647.89644999999,52167.333343499995,53732.35334380499,55344.32394411914,57004.65366244272,58714.793272316],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS TIKTOK SHOP - VIP","tipo":"item","prev":[1500.0,1500.0,1500.0,1545.0,1591.35,1639.0904999999998,1688.2632149999997,1738.9111114499997,1791.0784447934998,1844.8107981373048,1900.155122081424,1957.1597757438667],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS MERCADO LIVRE - VIDAL","tipo":"item","prev":[140000.0,140000.0,140000.0,144200.0,148526.0,152981.78,157571.2334,162298.370402,167167.32151406,172182.3411594818,177347.81139426623,182668.24573609422],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS AMAZON - VIDAL","tipo":"item","prev":[1500.0,1500.0,1500.0,1545.0,1591.35,1639.0904999999998,1688.2632149999997,1738.9111114499997,1791.0784447934998,1844.8107981373048,1900.155122081424,1957.1597757438667],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS SHOPEE - VIDAL","tipo":"item","prev":[12000.0,12000.0,12000.0,12360.0,12730.8,13112.723999999998,13506.105719999998,13911.288891599997,14328.627558347998,14758.486385098438,15201.240976651392,15657.278205950934],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS TIKTOK SHOP - VIDAL","tipo":"item","prev":[800.0,800.0,800.0,824.0,848.72,874.1816,900.407048,927.41925944,955.2418372232,983.899092339896,1013.4160651100929,1043.8185470633957],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS MERCADO LIVRE - V3","tipo":"item","prev":[80000.0,80000.0,80000.0,82400.0,84872.0,87418.16,90040.7048,92741.925944,95524.18372232,98389.9092339896,101341.60651100929,104381.85470633957],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS AMAZON - V3","tipo":"item","prev":[500.0,500.0,500.0,515.0,530.45,546.3635,562.754405,579.63703715,597.0261482645,614.936932712435,633.385040693808,652.3865919146223],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS SHOPEE - V3","tipo":"item","prev":[2000.0,2000.0,2000.0,2060.0,2121.8,2185.454,2251.01762,2318.5481486,2388.104593058,2459.74773084974,2533.540162775232,2609.546367658489],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS TIKTOK SHOP - V3","tipo":"item","prev":[250.0,250.0,250.0,257.5,265.225,273.18175,281.3772025,289.818518575,298.51307413225,307.4684663562175,316.692520346904,326.19329595731114],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"RENDIMENTOS","tipo":"item","prev":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"(-) Despesas do Negócio","tipo":"item","prev":[579433.5,581597.5,581866.3,580636.2459999999,597434.1404200001,614741.7373174,632578.259643898,650963.9788650282,669920.3030346096,689469.8743057142,724636.6769765601,745446.157300532],"real":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas de pessoal","tipo":"item","prev":[23382.0,23382.0,23382.0,24083.46,24805.963799999998,25550.142714000005,26316.646995420004,27106.14640528261,27919.330797441075,28756.910721364307,44619.61804300523,45508.20658429539],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Prolabore","tipo":"item","prev":[20000.0,20000.0,20000.0,20000.0,20000.0,20000.0,20000.0,20000.0,20000.0,20000.0,20000.0,20000.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"CEO","tipo":"item","prev":[6200.0,6200.0,6200.0,6200.0,6200.0,6200.0,6200.0,6200.0,6200.0,6200.0,6200.0,6200.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Consultorias e acessorias","tipo":"item","prev":[2300.0,2300.0,2300.0,2300.0,2300.0,2300.0,2300.0,2300.0,2300.0,2300.0,2300.0,2300.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Despesas gerais","tipo":"item","prev":[12000.0,12000.0,12000.0,12900.0,13800.0,14700.0,15600.0,16500.0,17400.0,18300.0,19200.0,20100.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Tecnologia","tipo":"item","prev":[900.0,2824.0,2824.0,2824.0,2824.0,2824.0,2324.0,2324.0,2324.0,2324.0,2324.0,2324.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Despesas de materia prima","tipo":"item","prev":[292275.0,292275.0,292275.0,301043.25,310074.5475,319376.78392500005,328958.08744275005,338826.8300660326,348991.63496801344,359461.3840170538,370245.2255375655,381352.5823036924],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Despesas de vendas","tipo":"item","prev":[2000.0,2240.0,2508.8,2809.856,3147.0387200000005,3524.6833664000005,3947.6453703680004,4421.362814812161,4951.92635258962,5546.157514900375,6211.69641668842,6957.099986691031],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Despesas de marketing","tipo":"item","prev":[1000.0,1000.0,1000.0,1000.0,1000.0,1000.0,1500.0,1500.0,1500.0,1500.0,1500.0,1500.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Impostos","tipo":"item","prev":[52609.5,52609.5,52609.5,54187.784999999996,55813.418549999995,57487.82110650001,59212.455739695004,60988.82941188586,62818.49429424242,64703.049123069686,66644.14059676179,68643.46481466464],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Despesas financeiras","tipo":"item","prev":[200.0,200.0,200.0,224.0,250.88,280.9856,314.703872,352.46833663999996,394.76453703679994,442.1362814812159,495.19263525896184,554.6157514900373],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Taxas plataforma","tipo":"item","prev":[116910.0,116910.0,116910.0,120417.3,124029.819,127750.71357000002,131583.23497710002,135530.73202641305,139596.65398720538,143784.55360682154,148098.0902150262,152541.03292147696],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Cancelamentos e Remmbolso","tipo":"item","prev":[35073.0,35073.0,35073.0,18062.594999999998,18604.47285,19162.6070355,19737.485246565004,20329.609803961954,20939.498098080807,21567.68304102323,22214.71353225393,22881.154938221545],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Financiamentos","tipo":"item","prev":[14584.0,14584.0,14584.0,14584.0,14584.0,14584.0,14584.0,14584.0,14584.0,14584.0,14584.0,14584.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Investimentos","tipo":"item","prev":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Resultado","tipo":"total","prev":[5116.5,2952.5,2683.6999999999534,21450.254000000074,22714.954579999903,24011.830532600055,25337.91524160211,26689.68126703694,28062.96690141724,29452.89372839348,15853.774098570808,17259.007306852844],"real":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Variavel CEO","tipo":"item","prev":[0.0,755.62,752.9319999999996,956.3803900000008,1970.5674625999982,2029.9930327820014,2091.007419625942,2153.570213578456,2217.629223913193,2283.1188570292634,2049.958293906652,2118.0494424303497],"real":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Resultado liquido","tipo":"total","prev":[5116.5,2196.88,1930.7679999999539,20493.87361000007,20744.387117399907,21981.837499818055,23246.90782197617,24536.111053458484,25845.337677504045,27169.774871364214,13803.815804664155,15140.957864422493],"real":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}],"meses":["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"]}};</script>
+<script>window.__INLINE_DATA__ = {"gerado_em":"02/12/2026 (Nov/26)","fonte":"Resultado_Gerencial_2026.xlsx","dre":{"VIP":{"months":[{"mes":"Jan","mes_num":1,"ano":2026,"order":202601,"rBruta":435355.47,"devolucoes":35767.6,"impostos":33357.43,"rLiquida":366230.44,"cmv":217677.73,"lucroBruto":148552.71,"dPessoal":7603.14,"dMarketing":0,"dTaxas":100405.73,"dFinanc":6602,"dOutras":1355.83,"ebitda":32586.01,"depreciacao":1500,"ebit":31086.01,"lucroLiquido":31086.01},{"mes":"Fev","mes_num":2,"ano":2026,"order":202602,"rBruta":363193.79,"devolucoes":32416.02,"impostos":26547.95,"rLiquida":304229.82,"cmv":181596.9,"lucroBruto":122632.92,"dPessoal":7603.14,"dMarketing":0,"dTaxas":85892.13,"dFinanc":6602,"dOutras":0,"ebitda":22535.65,"depreciacao":1500,"ebit":21035.65,"lucroLiquido":21035.65},{"mes":"Mar","mes_num":3,"ano":2026,"order":202603,"rBruta":446257.54,"devolucoes":37449.16,"impostos":35210.91,"rLiquida":373597.47,"cmv":223128.77,"lucroBruto":150468.7,"dPessoal":7603.14,"dMarketing":440,"dTaxas":105426.96,"dFinanc":6602,"dOutras":1762.87,"ebitda":29073.73,"depreciacao":1500,"ebit":27573.73,"lucroLiquido":27573.73},{"mes":"Abr","mes_num":4,"ano":2026,"order":202604,"rBruta":545913.33,"devolucoes":48939.5,"impostos":40028.44,"rLiquida":456945.39,"cmv":272956.66,"lucroBruto":183988.72,"dPessoal":7603.14,"dMarketing":0,"dTaxas":78212.99,"dFinanc":6602,"dOutras":1281.55,"ebitda":90289.04,"depreciacao":1500,"ebit":88789.04,"lucroLiquido":88789.04},{"mes":"Mai","mes_num":5,"ano":2026,"order":202605,"rBruta":415605.03,"devolucoes":36483.87,"impostos":31088.27,"rLiquida":348032.89,"cmv":207802.51,"lucroBruto":140230.37,"dPessoal":7603.14,"dMarketing":649,"dTaxas":94505.92,"dFinanc":6602,"dOutras":878.97,"ebitda":30640.34,"depreciacao":1500,"ebit":29140.34,"lucroLiquido":29140.34},{"mes":"Jun","mes_num":6,"ano":2026,"order":202606,"rBruta":404628.91,"devolucoes":41482.2,"impostos":37601.78,"rLiquida":325544.93,"cmv":202314.45,"lucroBruto":123230.47,"dPessoal":7603.14,"dMarketing":0,"dTaxas":88248.43,"dFinanc":6602,"dOutras":1281.55,"ebitda":19495.35,"depreciacao":1500,"ebit":17995.35,"lucroLiquido":17995.35},{"mes":"Jul","mes_num":7,"ano":2026,"order":202607,"rBruta":447245.34,"devolucoes":45344.68,"impostos":35779.63,"rLiquida":366121.03,"cmv":223622.67,"lucroBruto":142498.36,"dPessoal":7603.14,"dMarketing":0,"dTaxas":98967.57,"dFinanc":6602,"dOutras":843.7,"ebitda":28481.95,"depreciacao":1500,"ebit":26981.95,"lucroLiquido":26981.95},{"mes":"Ago","mes_num":8,"ano":2026,"order":202608,"rBruta":443219.91,"devolucoes":68856,"impostos":35457.59,"rLiquida":338906.32,"cmv":221609.95,"lucroBruto":117296.36,"dPessoal":7603.14,"dMarketing":0,"dTaxas":100972.8,"dFinanc":6602,"dOutras":881.17,"ebitda":1237.25,"depreciacao":1500,"ebit":-262.75,"lucroLiquido":-262.75},{"mes":"Set","mes_num":9,"ano":2026,"order":202609,"rBruta":340375.31,"devolucoes":45524,"impostos":27230.02,"rLiquida":267621.29,"cmv":170187.65,"lucroBruto":97433.63,"dPessoal":8588.97,"dMarketing":0,"dTaxas":76953.36,"dFinanc":6602,"dOutras":881.17,"ebitda":4408.13,"depreciacao":1500,"ebit":2908.13,"lucroLiquido":2908.13},{"mes":"Out","mes_num":10,"ano":2026,"order":202610,"rBruta":337653.84,"devolucoes":32761.56,"impostos":27012.31,"rLiquida":277879.97,"cmv":168826.92,"lucroBruto":109053.05,"dPessoal":9973.19,"dMarketing":0,"dTaxas":74054.8,"dFinanc":6602,"dOutras":843.7,"ebitda":17579.36,"depreciacao":1500,"ebit":16079.36,"lucroLiquido":16079.36},{"mes":"Nov","mes_num":11,"ano":2026,"order":202611,"rBruta":369287.72,"devolucoes":35660.9,"impostos":32635.77,"rLiquida":300991.05,"cmv":184643.86,"lucroBruto":116347.19,"dPessoal":10848.52,"dMarketing":0,"dTaxas":80426.8,"dFinanc":6602,"dOutras":1102.43,"ebitda":17367.44,"depreciacao":1500,"ebit":15867.44,"lucroLiquido":15867.44}]},"VIDAL":{"months":[{"mes":"Jan","mes_num":1,"ano":2026,"order":202601,"rBruta":196570.68,"devolucoes":16052.56,"impostos":8842.69,"rLiquida":171675.43,"cmv":98285.34,"lucroBruto":73390.09,"dPessoal":17178.31,"dMarketing":0,"dTaxas":22834.91,"dFinanc":0,"dOutras":5895.79,"ebitda":27481.08,"depreciacao":0,"ebit":27481.08,"lucroLiquido":27481.08},{"mes":"Fev","mes_num":2,"ano":2026,"order":202602,"rBruta":167144.26,"devolucoes":15713.91,"impostos":8921.7,"rLiquida":142508.65,"cmv":83572.13,"lucroBruto":58936.52,"dPessoal":17178.31,"dMarketing":0,"dTaxas":32636.18,"dFinanc":0,"dOutras":8100,"ebitda":1022.03,"depreciacao":0,"ebit":1022.03,"lucroLiquido":1022.03},{"mes":"Mar","mes_num":3,"ano":2026,"order":202603,"rBruta":229018.47,"devolucoes":16504.29,"impostos":10958.27,"rLiquida":201555.91,"cmv":114509.24,"lucroBruto":87046.68,"dPessoal":17978.31,"dMarketing":440,"dTaxas":39540.71,"dFinanc":0,"dOutras":6444.98,"ebitda":23082.68,"depreciacao":0,"ebit":23082.68,"lucroLiquido":23082.68},{"mes":"Abr","mes_num":4,"ano":2026,"order":202604,"rBruta":251047.64,"devolucoes":22130.3,"impostos":11197.46,"rLiquida":217719.88,"cmv":125523.82,"lucroBruto":92196.06,"dPessoal":19177.31,"dMarketing":0,"dTaxas":45916.15,"dFinanc":0,"dOutras":6892.01,"ebitda":20210.59,"depreciacao":0,"ebit":20210.59,"lucroLiquido":20210.59},{"mes":"Mai","mes_num":5,"ano":2026,"order":202605,"rBruta":249143.27,"devolucoes":20306.36,"impostos":12220.29,"rLiquida":216616.62,"cmv":124571.63,"lucroBruto":92044.98,"dPessoal":19613.31,"dMarketing":1149,"dTaxas":45920.21,"dFinanc":0,"dOutras":7004.17,"ebitda":19507.29,"depreciacao":0,"ebit":19507.29,"lucroLiquido":19507.29},{"mes":"Jun","mes_num":6,"ano":2026,"order":202606,"rBruta":209719.42,"devolucoes":17831.35,"impostos":8786.62,"rLiquida":183101.45,"cmv":104859.71,"lucroBruto":78241.74,"dPessoal":19753.78,"dMarketing":0,"dTaxas":31871.32,"dFinanc":0,"dOutras":7004.17,"ebitda":19612.47,"depreciacao":0,"ebit":19612.47,"lucroLiquido":19612.47},{"mes":"Jul","mes_num":7,"ano":2026,"order":202607,"rBruta":258689.12,"devolucoes":17138.28,"impostos":14859.3,"rLiquida":226691.54,"cmv":129344.56,"lucroBruto":97346.98,"dPessoal":19009.78,"dMarketing":0,"dTaxas":42097.61,"dFinanc":0,"dOutras":7004.17,"ebitda":29235.42,"depreciacao":0,"ebit":29235.42,"lucroLiquido":29235.42},{"mes":"Ago","mes_num":8,"ano":2026,"order":202608,"rBruta":281032.88,"devolucoes":20859.86,"impostos":17864.95,"rLiquida":242308.08,"cmv":140516.44,"lucroBruto":101791.64,"dPessoal":19009.78,"dMarketing":0,"dTaxas":47408.76,"dFinanc":0,"dOutras":8437.38,"ebitda":26935.71,"depreciacao":0,"ebit":26935.71,"lucroLiquido":26935.71},{"mes":"Set","mes_num":9,"ano":2026,"order":202609,"rBruta":250324.58,"devolucoes":16539.59,"impostos":14848.27,"rLiquida":218936.71,"cmv":125162.29,"lucroBruto":93774.42,"dPessoal":19009.78,"dMarketing":0,"dTaxas":37589.98,"dFinanc":981.12,"dOutras":8437.38,"ebitda":27756.16,"depreciacao":0,"ebit":27756.16,"lucroLiquido":27756.16},{"mes":"Out","mes_num":10,"ano":2026,"order":202610,"rBruta":266148.23,"devolucoes":17255.14,"impostos":16706.84,"rLiquida":232186.25,"cmv":133074.11,"lucroBruto":99112.13,"dPessoal":21133.21,"dMarketing":0,"dTaxas":45627.89,"dFinanc":981.12,"dOutras":12456.51,"ebitda":18913.4,"depreciacao":0,"ebit":18913.4,"lucroLiquido":18913.4},{"mes":"Nov","mes_num":11,"ano":2026,"order":202611,"rBruta":211548.22,"devolucoes":14318.21,"impostos":17286.95,"rLiquida":179943.06,"cmv":105774.11,"lucroBruto":74168.95,"dPessoal":21972.37,"dMarketing":130,"dTaxas":37471.63,"dFinanc":981.12,"dOutras":11367.05,"ebitda":2376.78,"depreciacao":0,"ebit":2376.78,"lucroLiquido":2376.78}]},"V3":{"months":[{"mes":"Jan","mes_num":1,"ano":2026,"order":202601,"rBruta":2706,"devolucoes":0,"impostos":0,"rLiquida":2706,"cmv":1353,"lucroBruto":1353,"dPessoal":0,"dMarketing":0,"dTaxas":578,"dFinanc":0,"dOutras":0,"ebitda":775,"depreciacao":0,"ebit":775,"lucroLiquido":775},{"mes":"Fev","mes_num":2,"ano":2026,"order":202602,"rBruta":3774.1,"devolucoes":330.47,"impostos":0,"rLiquida":3443.63,"cmv":1887.05,"lucroBruto":1556.58,"dPessoal":0,"dMarketing":0,"dTaxas":671.91,"dFinanc":0,"dOutras":0,"ebitda":884.67,"depreciacao":0,"ebit":884.67,"lucroLiquido":884.67},{"mes":"Mar","mes_num":3,"ano":2026,"order":202603,"rBruta":3913,"devolucoes":0,"impostos":0,"rLiquida":3913,"cmv":1956.5,"lucroBruto":1956.5,"dPessoal":0,"dMarketing":0,"dTaxas":1205.54,"dFinanc":0,"dOutras":0,"ebitda":750.96,"depreciacao":0,"ebit":750.96,"lucroLiquido":750.96},{"mes":"Abr","mes_num":4,"ano":2026,"order":202604,"rBruta":3918,"devolucoes":286.5,"impostos":0,"rLiquida":3631.5,"cmv":1959,"lucroBruto":1672.5,"dPessoal":0,"dMarketing":0,"dTaxas":1118,"dFinanc":0,"dOutras":0,"ebitda":554.5,"depreciacao":0,"ebit":554.5,"lucroLiquido":554.5},{"mes":"Mai","mes_num":5,"ano":2026,"order":202605,"rBruta":4883.87,"devolucoes":638.74,"impostos":0,"rLiquida":4245.13,"cmv":2441.93,"lucroBruto":1803.2,"dPessoal":0,"dMarketing":0,"dTaxas":1509.68,"dFinanc":0,"dOutras":0,"ebitda":293.52,"depreciacao":0,"ebit":293.52,"lucroLiquido":293.52},{"mes":"Jun","mes_num":6,"ano":2026,"order":202606,"rBruta":2998.14,"devolucoes":801.85,"impostos":0,"rLiquida":2196.29,"cmv":1499.07,"lucroBruto":697.22,"dPessoal":0,"dMarketing":0,"dTaxas":850.98,"dFinanc":0,"dOutras":0,"ebitda":-153.76,"depreciacao":0,"ebit":-153.76,"lucroLiquido":-153.76},{"mes":"Jul","mes_num":7,"ano":2026,"order":202607,"rBruta":3806.95,"devolucoes":526.15,"impostos":0,"rLiquida":3280.8,"cmv":1903.47,"lucroBruto":1377.32,"dPessoal":0,"dMarketing":0,"dTaxas":1309.18,"dFinanc":0,"dOutras":0,"ebitda":68.14,"depreciacao":0,"ebit":68.14,"lucroLiquido":68.14},{"mes":"Ago","mes_num":8,"ano":2026,"order":202608,"rBruta":6840.84,"devolucoes":1390.14,"impostos":0,"rLiquida":5450.7,"cmv":3420.42,"lucroBruto":2030.28,"dPessoal":0,"dMarketing":0,"dTaxas":1715.37,"dFinanc":0,"dOutras":0,"ebitda":314.91,"depreciacao":0,"ebit":314.91,"lucroLiquido":314.91},{"mes":"Set","mes_num":9,"ano":2026,"order":202609,"rBruta":5797.08,"devolucoes":53.16,"impostos":0,"rLiquida":5743.92,"cmv":2898.54,"lucroBruto":2845.38,"dPessoal":0,"dMarketing":0,"dTaxas":1542.46,"dFinanc":0,"dOutras":0,"ebitda":1302.92,"depreciacao":0,"ebit":1302.92,"lucroLiquido":1302.92},{"mes":"Out","mes_num":10,"ano":2026,"order":202610,"rBruta":39411.52,"devolucoes":2992.56,"impostos":0,"rLiquida":36418.96,"cmv":19705.76,"lucroBruto":16713.2,"dPessoal":0,"dMarketing":0,"dTaxas":9789.25,"dFinanc":0,"dOutras":0,"ebitda":6923.95,"depreciacao":0,"ebit":6923.95,"lucroLiquido":6923.95},{"mes":"Nov","mes_num":11,"ano":2026,"order":202611,"rBruta":110407.35,"devolucoes":9302.37,"impostos":0,"rLiquida":101104.98,"cmv":55203.68,"lucroBruto":45901.31,"dPessoal":0,"dMarketing":0,"dTaxas":27010.64,"dFinanc":0,"dOutras":0,"ebitda":18890.67,"depreciacao":0,"ebit":18890.67,"lucroLiquido":18890.67}]},"GRUPO":{"months":[{"mes":"Jan","mes_num":1,"ano":2026,"order":202601,"rBruta":634632.15,"devolucoes":51820.16,"impostos":42511.31,"rLiquida":540300.68,"cmv":317316.07,"lucroBruto":222984.61,"dPessoal":24648.26,"dMarketing":0,"dTaxas":123818.64,"dFinanc":6602,"dOutras":7251.62,"ebitda":60664.09,"depreciacao":1500,"ebit":59164.09,"lucroLiquido":59164.09},{"mes":"Fev","mes_num":2,"ano":2026,"order":202602,"rBruta":534112.15,"devolucoes":48460.4,"impostos":35903.67,"rLiquida":449748.08,"cmv":267056.08,"lucroBruto":182692.0,"dPessoal":24616.0,"dMarketing":0,"dTaxas":119200.22,"dFinanc":6602,"dOutras":8100,"ebitda":24173.78,"depreciacao":1500,"ebit":22673.78,"lucroLiquido":22673.78},{"mes":"Mar","mes_num":3,"ano":2026,"order":202603,"rBruta":679189.01,"devolucoes":53953.45,"impostos":46619.18,"rLiquida":578616.39,"cmv":339594.51,"lucroBruto":239021.89,"dPessoal":25416.0,"dMarketing":880,"dTaxas":146173.21,"dFinanc":6602,"dOutras":8207.85,"ebitda":52622.83,"depreciacao":1500,"ebit":51122.83,"lucroLiquido":51122.83},{"mes":"Abr","mes_num":4,"ano":2026,"order":202604,"rBruta":800878.97,"devolucoes":71356.3,"impostos":51676.47,"rLiquida":677846.2,"cmv":400439.48,"lucroBruto":277406.71,"dPessoal":26615.0,"dMarketing":0,"dTaxas":125247.14,"dFinanc":6602,"dOutras":8173.56,"ebitda":110769.01,"depreciacao":1500,"ebit":109269.01,"lucroLiquido":109269.01},{"mes":"Mai","mes_num":5,"ano":2026,"order":202605,"rBruta":669632.17,"devolucoes":57428.97,"impostos":43870.21,"rLiquida":568332.99,"cmv":334816.07,"lucroBruto":233516.9,"dPessoal":27051.0,"dMarketing":1798,"dTaxas":141935.81,"dFinanc":6602,"dOutras":7883.14,"ebitda":50044.95,"depreciacao":1500,"ebit":48544.95,"lucroLiquido":48544.95},{"mes":"Jun","mes_num":6,"ano":2026,"order":202606,"rBruta":617346.47,"devolucoes":60115.4,"impostos":46733.19,"rLiquida":510497.88,"cmv":308673.23,"lucroBruto":201824.64,"dPessoal":27191.47,"dMarketing":0,"dTaxas":120970.73,"dFinanc":6602,"dOutras":8285.72,"ebitda":38774.72,"depreciacao":1500,"ebit":37274.72,"lucroLiquido":37274.72},{"mes":"Jul","mes_num":7,"ano":2026,"order":202607,"rBruta":709741.41,"devolucoes":63009.11,"impostos":51076.73,"rLiquida":595655.57,"cmv":354870.7,"lucroBruto":240784.87,"dPessoal":26447.47,"dMarketing":0,"dTaxas":142374.36,"dFinanc":6602,"dOutras":7847.87,"ebitda":57513.17,"depreciacao":1500,"ebit":56013.17,"lucroLiquido":56013.17},{"mes":"Ago","mes_num":8,"ano":2026,"order":202608,"rBruta":731093.63,"devolucoes":91106.0,"impostos":54109.24,"rLiquida":585878.4,"cmv":365546.81,"lucroBruto":220331.58,"dPessoal":26447.47,"dMarketing":0,"dTaxas":150096.93,"dFinanc":6602,"dOutras":7885.34,"ebitda":29299.83,"depreciacao":1500,"ebit":27799.83,"lucroLiquido":27799.83},{"mes":"Set","mes_num":9,"ano":2026,"order":202609,"rBruta":596496.97,"devolucoes":62116.75,"impostos":42744.95,"rLiquida":491635.26,"cmv":298248.48,"lucroBruto":193386.77,"dPessoal":27433.3,"dMarketing":0,"dTaxas":116085.8,"dFinanc":7583.12,"dOutras":7885.34,"ebitda":34399.21,"depreciacao":1500,"ebit":32899.21,"lucroLiquido":32899.21},{"mes":"Out","mes_num":10,"ano":2026,"order":202610,"rBruta":643213.59,"devolucoes":53009.26,"impostos":48251.47,"rLiquida":541952.86,"cmv":321606.79,"lucroBruto":220346.06,"dPessoal":30940.95,"dMarketing":0,"dTaxas":129471.94,"dFinanc":7583.12,"dOutras":11867.0,"ebitda":40483.05,"depreciacao":1500,"ebit":38983.05,"lucroLiquido":38983.05}]}},"plano":{"VIP":{"linhas":[{"label":"Receita Bruta","tipo":"grupo","vals":[435355.47,363193.79,446257.54,545913.33,415605.03,404628.91,447245.34,443219.91,340375.31,337653.84,369287.72]},{"label":"VENDAS MERCADO LIVRE  - VIP MX","tipo":"grupo","vals":[413271.86,347450.9,412851.33,507580.01,390663.79,384556.12,418079.38,420720.0,320639.0,310748.76,342494.67]},{"label":"VENDAS AMAZON - VIP MX","tipo":"grupo","vals":[10223.04,0.0,0,0,0,0,0,0,0,0,0.0]},{"label":"VENDAS SHOPEE  - VIP MX","tipo":"grupo","vals":[11860.57,15742.89,33406.21,38333.32,24941.24,20072.79,29165.96,22499.91,19736.31,26905.08,26793.05]},{"label":"VENDAS TIKTOK SHOP  - VIP MX","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"RENDIMENTOS","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"(-) Despesas do Negócio","tipo":"grupo","vals":[437864.68,387586.35,462758.54,406649.69,497107.55,506657.8,562999.13,576941.98,536019.0,451247.56,418780.04]},{"label":"Despesas de pessoal","tipo":"grupo","vals":[7603.14,7603.14,7603.14,7603.14,7603.14,7603.14,7603.14,7603.14,8588.97,9973.19,10848.52]},{"label":"Folha","tipo":"item","vals":[6042.47,6042.47,6042.47,6042.47,6042.47,6042.47,6042.47,6042.47,7028.3,8412.52,5965.75]},{"label":"INSS Folha","tipo":"item","vals":[964.42,964.42,964.42,964.42,964.42,964.42,964.42,964.42,964.42,964.42,964.42]},{"label":"FGTS Folha","tipo":"item","vals":[596.25,596.25,596.25,596.25,596.25,596.25,596.25,596.25,596.25,596.25,596.25]},{"label":"Férias","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"13° Salario","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,3322.1]},{"label":"Comissões","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Premiações","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Consultorias e acessorias","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Financeira","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Contabil","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Marketing","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas gerais","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Aluguel","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Condominio","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Agua","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Luz","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Internet","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Cartão de Credito Itau","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Compra de Perifericos - Tecnologia","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Compra de Perifericos - Operação","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Tecnologia","tipo":"item","vals":[200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,700.0]},{"label":"Bling","tipo":"item","vals":[200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0]},{"label":"Olist","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Maggis5","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,500.0]},{"label":"Despesas de Vendas","tipo":"grupo","vals":[254128.78,228525.11,270466.37,225263.62,320824.35,325120.25,368702.11,357450.45,371120.65,300843.7,252606.05]},{"label":"Despesas de materia prima","tipo":"item","vals":[252772.95,228525.11,268703.5,223982.07,319945.38,323838.7,367858.41,356569.28,370239.48,300000.0,251503.62]},{"label":"Caixas de papelão","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Frentes - logistca","tipo":"item","vals":[1355.83,0.0,1762.87,1281.55,878.97,1281.55,843.7,881.17,881.17,843.7,1102.43]},{"label":"Despesas de marketing","tipo":"grupo","vals":[0.0,0.0,440.0,0.0,649.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Influencer","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Decoração","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Comidas e Bebidas","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Videomake","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Registro de marca","tipo":"item","vals":[0.0,0.0,440.0,0.0,649.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Patrocinios","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Impostos","tipo":"grupo","vals":[33357.43,26547.95,35210.91,40028.44,31088.27,37601.78,35779.63,35457.59,27230.02,27012.31,32635.77]},{"label":"Guia Simples","tipo":"item","vals":[33357.43,26547.95,35210.91,40028.44,31088.27,37601.78,35779.63,35457.59,27230.02,27012.31,32635.77]},{"label":"Guia Complemnetar","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas financeiras","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Taxas plataforma","tipo":"grupo","vals":[100405.73,85892.13,105426.96,78212.99,94505.92,88248.43,98967.57,100972.8,76953.36,74054.8,80426.8]},{"label":"Cancelamentos e Remmbolso","tipo":"grupo","vals":[35767.6,32416.02,37449.16,48939.5,36483.87,41482.2,45344.68,68856.0,45524.0,32761.56,35660.9]},{"label":"Financiamentos","tipo":"grupo","vals":[6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0]},{"label":"Pronamp","tipo":"item","vals":[6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0,6602.0]},{"label":"Resultado","tipo":"total","vals":[-2509.21,-24392.56,-16501.0,139263.64,-81502.52,-102028.89,-115753.79,-133722.07,-195643.69,-113593.72,-49492.32]}],"meses":["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov"]},"VIDAL":{"linhas":[{"label":"Receita Bruta","tipo":"grupo","vals":[196570.68,167144.26,229018.47,251047.64,249143.27,209719.42,258689.12,281032.88,250324.58,266148.23,211548.22]},{"label":"VENDAS LOJA FISICA","tipo":"grupo","vals":[44021.86,29797.32,56728.92,58148.23,40471.71,43887.08,72947.88,57721.03,64721.17,57312.69,48503.63]},{"label":"VENDAS MERCADO LIVRE - VIDAL","tipo":"grupo","vals":[138853.28,120539.51,144159.46,170208.59,177146.34,128866.0,167599.27,189635.06,150359.93,180837.21,150216.16]},{"label":"VENDAS SHOPEE - VIDAL","tipo":"grupo","vals":[13695.54,16807.43,28130.09,22690.82,31525.22,36966.34,18141.97,33676.79,35243.48,27998.33,12828.43]},{"label":"VENDAS AMAZON  - VIDAL","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"VENDAS TIKTOK SHOP  - VIDAL","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"RENDIMENTOS","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"(-) Despesas do Negócio","tipo":"grupo","vals":[72644.26,87449.44,104276.63,137648.68,160806.05,131564.18,139650.26,300975.51,215772.19,218732.34,268604.71]},{"label":"Despesas de pessoal","tipo":"grupo","vals":[17178.31,17178.31,17978.31,19177.31,19613.31,19753.78,19009.78,19009.78,19009.78,21133.21,21972.37]},{"label":"Folha","tipo":"item","vals":[17000.0,17000.0,17800.0,18999.0,19435.0,19435.0,18691.0,18691.0,18691.0,20381.0,20381.06]},{"label":"INSS Folha","tipo":"item","vals":[178.31,178.31,178.31,178.31,178.31,318.78,318.78,318.78,318.78,459.25,459.25]},{"label":"FGTS Folha","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,292.96,292.96]},{"label":"Férias","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"13° Salario","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,839.1]},{"label":"Comissões","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Premiações","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Consultorias e acessorias","tipo":"item","vals":[1640.0,1640.0,1640.0,1640.0,1640.0,1640.0,2420.0,2420.0,2420.0,2420.0,7730.0]},{"label":"Financeira","tipo":"item","vals":[1000.0,1000.0,1000.0,1000.0,1000.0,1000.0,1000.0,1000.0,1000.0,1000.0,6200.0]},{"label":"Contabil","tipo":"item","vals":[640.0,640.0,640.0,640.0,640.0,640.0,640.0,640.0,640.0,640.0,640.0]},{"label":"Marketing","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,780.0,780.0,780.0,780.0,890.0]},{"label":"Despesas gerais","tipo":"grupo","vals":[5895.79,8100.0,6444.98,6892.01,7004.17,7004.17,7004.17,8437.38,8437.38,12456.51,11367.05]},{"label":"Aluguel","tipo":"item","vals":[2000.0,2000.0,2000.0,2000.0,2000.0,2000.0,2000.0,3300.0,3300.0,3300.0,3300.0]},{"label":"Condominio","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,133.21,133.21,133.21,133.21]},{"label":"Agua","tipo":"item","vals":[250.0,250.0,250.0,250.0,250.0,250.0,250.0,250.0,250.0,250.0,0.0]},{"label":"Luz","tipo":"item","vals":[850.0,850.0,850.0,850.0,850.0,850.0,850.0,850.0,850.0,850.0,772.9]},{"label":"Internet","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Cartão de Credito Sicoob","tipo":"item","vals":[2795.79,5000.0,2844.98,3393.01,3904.17,3904.17,3904.17,3904.17,3904.17,7923.3,7160.94]},{"label":"Compra de Perifericos - Tecnologia","tipo":"item","vals":[0.0,0.0,500.0,399.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Compra de Perifericos - Operação","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Tecnologia","tipo":"item","vals":[200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0]},{"label":"Bling","tipo":"item","vals":[200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0,200.0]},{"label":"Olist","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Claude","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas de Vendas","tipo":"grupo","vals":[0.0,3059.34,10570.07,30495.45,52752.71,44476.94,36921.12,184774.78,115746.06,101951.63,157147.38]},{"label":"Despesas de materia prima","tipo":"item","vals":[0.0,3059.34,10570.07,30495.45,52752.71,44476.94,36921.12,184774.78,115746.06,101951.63,157147.38]},{"label":"Caixas de papelão","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Frentes - logistca","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas de marketing","tipo":"grupo","vals":[0.0,0.0,440.0,0.0,1149.0,0.0,0.0,0.0,0.0,0.0,130.0]},{"label":"Influencer","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Decoração","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Comidas e Bebidas","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Videomake","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,130.0]},{"label":"Registro de marca","tipo":"item","vals":[0.0,0.0,440.0,0.0,649.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Patrocinios","tipo":"item","vals":[0.0,0.0,0.0,0.0,500.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Impostos","tipo":"grupo","vals":[8842.69,8921.7,10958.27,11197.46,12220.29,8786.62,14859.3,17864.95,14848.27,16706.84,17286.95]},{"label":"Guia Simples","tipo":"item","vals":[8842.69,8921.7,10958.27,11197.46,12220.29,8786.62,14859.3,17864.95,14848.27,16706.84,17286.95]},{"label":"Guia Complemnetar","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas financeiras","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Taxas plataforma","tipo":"grupo","vals":[22834.91,32636.18,39540.71,45916.15,45920.21,31871.32,42097.61,47408.76,37589.98,45627.89,37471.63]},{"label":"Cancelamentos e Remmbolso","tipo":"grupo","vals":[16052.56,15713.91,16504.29,22130.3,20306.36,17831.35,17138.28,20859.86,16539.59,17255.14,14318.21]},{"label":"Financiamentos","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,981.12,981.12,981.12]},{"label":"Energia solar - Sicoob","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,981.12,981.12,981.12]},{"label":"Resultado","tipo":"total","vals":[123926.42,79694.82,124741.84,113398.96,88337.22,78155.24,119038.86,-19942.63,34552.39,47415.89,-57056.49]}],"meses":["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov"]},"V3":{"linhas":[{"label":"Receita Bruta","tipo":"grupo","vals":[2706.0,3774.1,3913.0,3918.0,4883.87,2998.14,3806.95,6840.84,5797.08,39411.52,110407.35]},{"label":"VENDAS MERCADO LIVRE  - V3","tipo":"grupo","vals":[2706.0,3774.1,3913.0,3918.0,4883.87,2998.14,3806.95,6840.84,5797.08,39411.52,110407.35]},{"label":"VENDAS AMAZON - V3","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"VENDAS SHOPEE  - V3","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"VENDAS TIKTOK SHOP  - V3","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"RENDIMENTOS","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"(-) Despesas do Negócio","tipo":"grupo","vals":[578.0,1002.38,1205.54,1404.5,2148.42,1652.83,1835.33,3105.51,1595.62,12781.81,36313.01]},{"label":"Despesas de pessoal","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Folha","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"INSS Folha","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"FGTS Folha","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Férias","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"13° Salario","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Comissões","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Premiações","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Consultorias e acessorias","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Financeira","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Contabil","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Marketing","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas gerais","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Aluguel","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Condominio","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Agua","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Luz","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Internet","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Cartão de Credito Sicoob","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Compra de Perifericos - Tecnologia","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Compra de Perifericos - Operação","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Tecnologia","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Bling","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Olist","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Claude","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas de Vendas","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas de materia prima","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Caixas de papelão","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Frentes - logistca","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas de marketing","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Influencer","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Decoração","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Comidas e Bebidas","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Videomake","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Registro de marca","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Patrocinios","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Impostos","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Guia Simples","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Guia Complemnetar","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas financeiras","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Taxas plataforma","tipo":"grupo","vals":[578.0,671.91,1205.54,1118.0,1509.68,850.98,1309.18,1715.37,1542.46,9789.25,27010.64]},{"label":"Cancelamentos e Remmbolso","tipo":"grupo","vals":[0.0,330.47,0.0,286.5,638.74,801.85,526.15,1390.14,53.16,2992.56,9302.37]},{"label":"Financiamentos","tipo":"grupo","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"-","tipo":"item","vals":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Resultado","tipo":"total","vals":[2128.0,2771.72,2707.46,2513.5,2735.45,1345.31,1971.62,3735.33,4201.46,26629.71,74094.34]}],"meses":["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov"]}},"custos":{"fixo":[{"label":"Água","valor":250.0,"vencimento":"Dia 10"},{"label":"Aluguel + Condomínio","valor":2150.0,"vencimento":"Dia 10"},{"label":"Bling","valor":450.0,"vencimento":"-"},{"label":"Cartão de Crédito","valor":5000.0,"vencimento":"Dia 11"},{"label":"CEFO","valor":6200.0,"vencimento":"Dia 05"},{"label":"Consultoria Contábil","valor":640.0,"vencimento":"Dia 20"},{"label":"Despesas de Venda","valor":2000.0,"vencimento":"-"},{"label":"Despesas Pessoal","valor":11776.01,"vencimento":"Dia 05"},{"label":"Financiamento Energia Solar","valor":982.0,"vencimento":"Dia 01"},{"label":"Financiamento Pronamp","valor":6602.0,"vencimento":"Dia 16"},{"label":"Internet","valor":0.0,"vencimento":"Dia 30"},{"label":"Luz","valor":850.0,"vencimento":"Dia 10"},{"label":"Marketing","valor":780.0,"vencimento":"Dia 20"},{"label":"Retirada (prolabore)","valor":20000.0,"vencimento":"Dia 05"}],"variavel":[{"label":"Matéria Prima","valor":300000.0},{"label":"Marketing","valor":4000.0},{"label":"Impostos","valor":56000.0},{"label":"Taxas das Plataformas","valor":155000.0},{"label":"Cancelamentos e Reembolsos","valor":55000.0}],"total_fixo":57680.01,"total_variavel":570000.0,"total":627680.01},"orcamento_2027":[{"mes":"Jan","mes_num":1,"ano":2027,"order":202701,"rBruta":582000,"mlVendas":500000,"amazonVendas":5000,"shopeeVendas":30000,"lojaVendas":45000,"tikTokVendas":2000,"despTotal":577164,"dPessoal":23280,"dProlabore":20000,"dCeo":6200,"dConsultoria":2300,"dGerais":12000,"dTecnologia":900,"dMateria":291000,"dVendas":2000,"dMarketing":1000,"dImpostos":52380,"dFinanceiras":200,"dTaxas":116400,"dCancelamentos":34920,"dFinanciamentos":14584,"dInvestimentos":0,"resultado":4836,"varCeo":0,"resultadoReal":4836},{"mes":"Fev","mes_num":2,"ano":2027,"order":202702,"rBruta":582000,"mlVendas":500000,"amazonVendas":5000,"shopeeVendas":30000,"lojaVendas":45000,"tikTokVendas":2000,"despTotal":579328,"dPessoal":23280,"dProlabore":20000,"dCeo":6200,"dConsultoria":2300,"dGerais":12000,"dTecnologia":2824,"dMateria":291000,"dVendas":2240,"dMarketing":1000,"dImpostos":52380,"dFinanceiras":200,"dTaxas":116400,"dCancelamentos":34920,"dFinanciamentos":14584,"dInvestimentos":0,"resultado":2672,"varCeo":750.52,"resultadoReal":1921.48},{"mes":"Mar","mes_num":3,"ano":2027,"order":202703,"rBruta":582000,"mlVendas":500000,"amazonVendas":5000,"shopeeVendas":30000,"lojaVendas":45000,"tikTokVendas":2000,"despTotal":579596.8,"dPessoal":23280,"dProlabore":20000,"dCeo":6200,"dConsultoria":2300,"dGerais":12000,"dTecnologia":2824,"dMateria":291000,"dVendas":2508.8,"dMarketing":1000,"dImpostos":52380,"dFinanceiras":200,"dTaxas":116400,"dCancelamentos":34920,"dFinanciamentos":14584,"dInvestimentos":0,"resultado":2403.2,"varCeo":747.83,"resultadoReal":1655.37},{"mes":"Abr","mes_num":4,"ano":2027,"order":202704,"rBruta":610800,"mlVendas":525000,"amazonVendas":5750,"shopeeVendas":31500,"lojaVendas":46350,"tikTokVendas":2200,"despTotal":588129.86,"dPessoal":24432,"dProlabore":20000,"dCeo":6200,"dConsultoria":2300,"dGerais":12900,"dTecnologia":2824,"dMateria":305400,"dVendas":2809.86,"dMarketing":1000,"dImpostos":54972,"dFinanceiras":224,"dTaxas":122160,"dCancelamentos":18324,"dFinanciamentos":14584,"dInvestimentos":0,"resultado":22670.14,"varCeo":976.42,"resultadoReal":21693.72},{"mes":"Mai","mes_num":5,"ano":2027,"order":202705,"rBruta":629340.5,"mlVendas":540000,"amazonVendas":6200,"shopeeVendas":33000,"lojaVendas":47740.5,"tikTokVendas":2400,"despTotal":605338.75,"dPessoal":25173.62,"dProlabore":20000,"dCeo":6200,"dConsultoria":2300,"dGerais":13800,"dTecnologia":2824,"dMateria":314670.25,"dVendas":3147.04,"dMarketing":1000,"dImpostos":56640.64,"dFinanceiras":250.88,"dTaxas":125868.1,"dCancelamentos":18880.22,"dFinanciamentos":14584,"dInvestimentos":0,"resultado":24001.75,"varCeo":2012.85,"resultadoReal":21988.9},{"mes":"Jun","mes_num":6,"ano":2027,"order":202706,"rBruta":647922.71,"mlVendas":555000,"amazonVendas":6650,"shopeeVendas":34500,"lojaVendas":49172.71,"tikTokVendas":2600,"despTotal":622627.2,"dPessoal":25916.91,"dProlabore":20000,"dCeo":6200,"dConsultoria":2300,"dGerais":14700,"dTecnologia":2824,"dMateria":323961.36,"dVendas":3524.68,"dMarketing":1000,"dImpostos":58313.04,"dFinanceiras":280.99,"dTaxas":129584.54,"dCancelamentos":19437.68,"dFinanciamentos":14584,"dInvestimentos":0,"resultado":25295.51,"varCeo":2072.17,"resultadoReal":23223.34},{"mes":"Jul","mes_num":7,"ano":2027,"order":202707,"rBruta":666547.9,"mlVendas":570000,"amazonVendas":7100,"shopeeVendas":36000,"lojaVendas":50647.9,"tikTokVendas":2800,"despTotal":640001.54,"dPessoal":26661.92,"dProlabore":20000,"dCeo":6200,"dConsultoria":2300,"dGerais":15600,"dTecnologia":2324,"dMateria":333273.95,"dVendas":3947.65,"dMarketing":1500,"dImpostos":59989.31,"dFinanceiras":314.7,"dTaxas":133309.58,"dCancelamentos":19996.44,"dFinanciamentos":14584,"dInvestimentos":0,"resultado":26546.36,"varCeo":2130.71,"resultadoReal":24415.64},{"mes":"Ago","mes_num":8,"ano":2027,"order":202708,"rBruta":695217.33,"mlVendas":595000,"amazonVendas":7550,"shopeeVendas":37500,"lojaVendas":52167.33,"tikTokVendas":3000,"despTotal":666068.74,"dPessoal":27808.69,"dProlabore":20000,"dCeo":6200,"dConsultoria":2300,"dGerais":16500,"dTecnologia":2324,"dMateria":347608.67,"dVendas":4421.36,"dMarketing":1500,"dImpostos":62569.56,"dFinanceiras":352.47,"dTaxas":139043.47,"dCancelamentos":20856.52,"dFinanciamentos":14584,"dInvestimentos":0,"resultado":29148.6,"varCeo":2234.36,"resultadoReal":26914.23},{"mes":"Set","mes_num":9,"ano":2027,"order":202709,"rBruta":723932.35,"mlVendas":620000,"amazonVendas":8000,"shopeeVendas":39000,"lojaVendas":53732.35,"tikTokVendas":3200,"despTotal":692236.51,"dPessoal":28957.29,"dProlabore":20000,"dCeo":6200,"dConsultoria":2300,"dGerais":17400,"dTecnologia":2324,"dMateria":361966.18,"dVendas":4951.93,"dMarketing":1500,"dImpostos":65153.91,"dFinanceiras":394.76,"dTaxas":144786.47,"dCancelamentos":21717.97,"dFinanciamentos":14584,"dInvestimentos":0,"resultado":31695.84,"varCeo":2337.0,"resultadoReal":29358.84},{"mes":"Out","mes_num":10,"ano":2027,"order":202710,"rBruta":752694.32,"mlVendas":645000,"amazonVendas":8450,"shopeeVendas":40500,"lojaVendas":55344.32,"tikTokVendas":3400,"despTotal":718513.41,"dPessoal":30107.77,"dProlabore":20000,"dCeo":6200,"dConsultoria":2300,"dGerais":18300,"dTecnologia":2324,"dMateria":376347.16,"dVendas":5546.16,"dMarketing":1500,"dImpostos":67742.49,"dFinanceiras":442.14,"dTaxas":150538.86,"dCancelamentos":22580.83,"dFinanciamentos":14584,"dInvestimentos":0,"resultado":34180.91,"varCeo":2438.47,"resultadoReal":31742.44},{"mes":"Nov","mes_num":11,"ano":2027,"order":202711,"rBruta":781504.65,"mlVendas":670000,"amazonVendas":8900,"shopeeVendas":42000,"lojaVendas":57004.65,"tikTokVendas":3600,"despTotal":744908.89,"dPessoal":31260.19,"dProlabore":20000,"dCeo":6200,"dConsultoria":2300,"dGerais":19200,"dTecnologia":2324,"dMateria":390752.33,"dVendas":6211.7,"dMarketing":1500,"dImpostos":70335.42,"dFinanceiras":495.19,"dTaxas":156300.93,"dCancelamentos":23445.14,"dFinanciamentos":14584,"dInvestimentos":0,"resultado":36595.76,"varCeo":2538.62,"resultadoReal":34057.14},{"mes":"Dez","mes_num":12,"ano":2027,"order":202712,"rBruta":810364.79,"mlVendas":695000,"amazonVendas":9350,"shopeeVendas":43500,"lojaVendas":58714.79,"tikTokVendas":3800,"despTotal":771433.44,"dPessoal":32414.59,"dProlabore":20000,"dCeo":6200,"dConsultoria":2300,"dGerais":20100,"dTecnologia":2324,"dMateria":405182.4,"dVendas":6957.1,"dMarketing":1500,"dImpostos":72932.83,"dFinanceiras":554.62,"dTaxas":162072.96,"dCancelamentos":24310.94,"dFinanciamentos":14584,"dInvestimentos":0,"resultado":38931.36,"varCeo":2637.28,"resultadoReal":36294.07}],"verba_compras":[{"mes":"Jan","mes_num":1,"ano":2027,"verba":291000,"gasto":231763.17,"saldo":59236.83,"pct":0.7964},{"mes":"Fev","mes_num":2,"ano":2027,"verba":291000,"gasto":134902.13,"saldo":156097.87,"pct":0.4636},{"mes":"Mar","mes_num":3,"ano":2027,"verba":291000,"gasto":64173.82,"saldo":226826.18,"pct":0.2205},{"mes":"Abr","mes_num":4,"ano":2027,"verba":305400,"gasto":27513.82,"saldo":277886.18,"pct":0.0901},{"mes":"Mai","mes_num":5,"ano":2027,"verba":314670.25,"gasto":9936.11,"saldo":304734.14,"pct":0.0316},{"mes":"Jun","mes_num":6,"ano":2027,"verba":323961.36,"gasto":0,"saldo":323961.36,"pct":0},{"mes":"Jul","mes_num":7,"ano":2027,"verba":333273.95,"gasto":0,"saldo":333273.95,"pct":0},{"mes":"Ago","mes_num":8,"ano":2027,"verba":347608.67,"gasto":0,"saldo":347608.67,"pct":0},{"mes":"Set","mes_num":9,"ano":2027,"verba":361966.18,"gasto":0,"saldo":361966.18,"pct":0},{"mes":"Out","mes_num":10,"ano":2027,"verba":376347.16,"gasto":0,"saldo":376347.16,"pct":0},{"mes":"Nov","mes_num":11,"ano":2027,"verba":390752.33,"gasto":0,"saldo":390752.33,"pct":0},{"mes":"Dez","mes_num":12,"ano":2027,"verba":405182.4,"gasto":0,"saldo":405182.4,"pct":0}],"gerencial2027":{"linhas":[{"label":"Receita Bruta","tipo":"grupo","prev":[584550.0,584550.0,584550.0,602086.5,620149.09,638753.57,657916.17,677653.66,697983.27,718922.77,740490.45,762705.16],"real":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"VENDAS MERCADO LIVRE - VIP","tipo":"item","prev":[280000.0,280000.0,280000.0,288400.0,297052.0,305963.56,315142.47,324596.74,334334.64,344364.68,354695.62,365336.49],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS AMAZON - VIP","tipo":"item","prev":[3000.0,3000.0,3000.0,3090.0,3182.7,3278.18,3376.53,3477.82,3582.16,3689.62,3800.31,3914.32],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS SHOPEE - VIP","tipo":"item","prev":[18000.0,18000.0,18000.0,18540.0,19096.2,19669.09,20259.16,20866.93,21492.94,22137.73,22801.86,23485.92],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS LOJA FISICA","tipo":"item","prev":[45000.0,45000.0,45000.0,46350.0,47740.5,49172.71,50647.9,52167.33,53732.35,55344.32,57004.65,58714.79],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS TIKTOK SHOP - VIP","tipo":"item","prev":[1500.0,1500.0,1500.0,1545.0,1591.35,1639.09,1688.26,1738.91,1791.08,1844.81,1900.16,1957.16],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS MERCADO LIVRE - VIDAL","tipo":"item","prev":[140000.0,140000.0,140000.0,144200.0,148526.0,152981.78,157571.23,162298.37,167167.32,172182.34,177347.81,182668.25],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS AMAZON - VIDAL","tipo":"item","prev":[1500.0,1500.0,1500.0,1545.0,1591.35,1639.09,1688.26,1738.91,1791.08,1844.81,1900.16,1957.16],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS SHOPEE - VIDAL","tipo":"item","prev":[12000.0,12000.0,12000.0,12360.0,12730.8,13112.72,13506.11,13911.29,14328.63,14758.49,15201.24,15657.28],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS TIKTOK SHOP - VIDAL","tipo":"item","prev":[800.0,800.0,800.0,824.0,848.72,874.18,900.41,927.42,955.24,983.9,1013.42,1043.82],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS MERCADO LIVRE - V3","tipo":"item","prev":[80000.0,80000.0,80000.0,82400.0,84872.0,87418.16,90040.7,92741.93,95524.18,98389.91,101341.61,104381.85],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS AMAZON - V3","tipo":"item","prev":[500.0,500.0,500.0,515.0,530.45,546.36,562.75,579.64,597.03,614.94,633.39,652.39],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS SHOPEE - V3","tipo":"item","prev":[2000.0,2000.0,2000.0,2060.0,2121.8,2185.45,2251.02,2318.55,2388.1,2459.75,2533.54,2609.55],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"VENDAS TIKTOK SHOP - V3","tipo":"item","prev":[250.0,250.0,250.0,257.5,265.23,273.18,281.38,289.82,298.51,307.47,316.69,326.19],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"RENDIMENTOS","tipo":"item","prev":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"(-) Despesas do Negócio","tipo":"grupo","prev":[579433.5,581597.5,581866.3,580636.25,597434.14,614741.74,632578.26,650963.98,669920.3,689469.87,724636.68,745446.16],"real":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Despesas de pessoal","tipo":"item","prev":[23382.0,23382.0,23382.0,24083.46,24805.96,25550.14,26316.65,27106.15,27919.33,28756.91,44619.62,45508.21],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Prolabore","tipo":"item","prev":[20000.0,20000.0,20000.0,20000.0,20000.0,20000.0,20000.0,20000.0,20000.0,20000.0,20000.0,20000.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"CEO","tipo":"item","prev":[6200.0,6200.0,6200.0,6200.0,6200.0,6200.0,6200.0,6200.0,6200.0,6200.0,6200.0,6200.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Consultorias e acessorias","tipo":"item","prev":[2300.0,2300.0,2300.0,2300.0,2300.0,2300.0,2300.0,2300.0,2300.0,2300.0,2300.0,2300.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Despesas gerais","tipo":"item","prev":[12000.0,12000.0,12000.0,12900.0,13800.0,14700.0,15600.0,16500.0,17400.0,18300.0,19200.0,20100.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Tecnologia","tipo":"item","prev":[900.0,2824.0,2824.0,2824.0,2824.0,2824.0,2324.0,2324.0,2324.0,2324.0,2324.0,2324.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Despesas de materia prima","tipo":"item","prev":[292275.0,292275.0,292275.0,301043.25,310074.55,319376.78,328958.09,338826.83,348991.63,359461.38,370245.23,381352.58],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Despesas de vendas","tipo":"item","prev":[2000.0,2240.0,2508.8,2809.86,3147.04,3524.68,3947.65,4421.36,4951.93,5546.16,6211.7,6957.1],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Despesas de marketing","tipo":"item","prev":[1000.0,1000.0,1000.0,1000.0,1000.0,1000.0,1500.0,1500.0,1500.0,1500.0,1500.0,1500.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Impostos","tipo":"item","prev":[52609.5,52609.5,52609.5,54187.78,55813.42,57487.82,59212.46,60988.83,62818.49,64703.05,66644.14,68643.46],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Despesas financeiras","tipo":"item","prev":[200.0,200.0,200.0,224.0,250.88,280.99,314.7,352.47,394.76,442.14,495.19,554.62],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Taxas plataforma","tipo":"item","prev":[116910.0,116910.0,116910.0,120417.3,124029.82,127750.71,131583.23,135530.73,139596.65,143784.55,148098.09,152541.03],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Cancelamentos e Remmbolso","tipo":"item","prev":[35073.0,35073.0,35073.0,18062.59,18604.47,19162.61,19737.49,20329.61,20939.5,21567.68,22214.71,22881.15],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Financiamentos","tipo":"item","prev":[14584.0,14584.0,14584.0,14584.0,14584.0,14584.0,14584.0,14584.0,14584.0,14584.0,14584.0,14584.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Investimentos","tipo":"item","prev":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"real":[0,0,0,0,0,0,0,0,0,0,0,0]},{"label":"Resultado","tipo":"grupo","prev":[5116.5,2952.5,2683.7,21450.25,22714.95,24011.83,25337.92,26689.68,28062.97,29452.89,15853.77,17259.01],"real":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Variavel CEO","tipo":"grupo","prev":[0.0,755.62,752.93,956.38,1970.57,2029.99,2091.01,2153.57,2217.63,2283.12,2049.96,2118.05],"real":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"label":"Resultado liquido","tipo":"total","prev":[5116.5,2196.88,1930.77,20493.87,20744.39,21981.84,23246.91,24536.11,25845.34,27169.77,13803.82,15140.96],"real":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}],"meses":["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"]}};
+</script>
 <script>
 
 const fmt=v=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(v);
@@ -1081,10 +1113,13 @@ function setPage(p){
   if(p==='dre'){fcInjectDRE();if(typeof buildDreFilter==='function')buildDreFilter();if(typeof renderDre==='function')renderDre();}
   if(p==='gerencial'){fcInjectDRE();if(typeof buildGerFilter==='function')buildGerFilter();if(typeof renderGer==='function')renderGer();}
   if(p==='orc2027') renderOrc2027();
+  if(p==='gerencial2027') renderGerencial2027();
+  if(p==='verba-compras') renderVerbaCompras();
   if(p==='fluxo') renderFluxo();
   if(p==='contas-pagar' && typeof cpRender==='function') cpRender();
   if(p==='contas-receber' && typeof crRender==='function') crRender();
   if(p==='marketing' && typeof renderMarketing==='function') renderMarketing();
+  if(p==='operacoes'||p==='op-metas') opMetasRender(p);
   if(p==='rh' && typeof _rhRenderAll==='function') _rhRenderAll();
   if(p==='divida' && typeof fornRender==='function') fornRender();
   if(p.startsWith('mp-') && typeof mpRender==='function') mpRender(p);
@@ -1720,10 +1755,31 @@ function mergeMonths(monthsArr){
 
 function renderGer(){
   // ── Leitura linha a linha do PLANO ORÇAMENTÁRIO ──
-  const co=DATA.plano[gerCur==='GRUPO'?'VIP':gerCur];
-  if(!co||!co.linhas)return;
-  const linhas=co.linhas;
-  const mesesAll=co.meses||[];
+  let linhas, mesesAll;
+  if(gerCur==='GRUPO'){
+    mesesAll=(DATA.plano['VIP']?.meses)||[];
+    const empresas=['VIP','VIDAL','V3'];
+    const mapaLinhas={};
+    const mapaOrdem=[];
+    empresas.forEach(emp=>{
+      const co=DATA.plano[emp];
+      if(!co||!co.linhas) return;
+      co.linhas.forEach(l=>{
+        if(!mapaLinhas[l.label]){
+          mapaLinhas[l.label]={label:l.label,tipo:l.tipo,vals:new Array(mesesAll.length).fill(0)};
+          mapaOrdem.push(l.label);
+        }
+        const nMeses=Math.min(l.vals.length, mesesAll.length);
+        for(let i=0;i<nMeses;i++) mapaLinhas[l.label].vals[i]+=(l.vals[i]||0);
+      });
+    });
+    linhas=mapaOrdem.map(k=>mapaLinhas[k]);
+  } else {
+    const co=DATA.plano[gerCur];
+    if(!co||!co.linhas)return;
+    linhas=co.linhas;
+    mesesAll=co.meses||[];
+  }
   // Filtra meses selecionados
   const selIdx=[...gerSel].sort((a,b)=>a-b).filter(i=>i<mesesAll.length);
   if(!selIdx.length)return;
@@ -2319,6 +2375,227 @@ function buildOrcFilter(){const orc=DATA.orcamento_2027||[];document.getElementB
 function orcToggle(i){if(orcSel.has(i)){if(orcSel.size===1)return;orcSel.delete(i)}else orcSel.add(i);buildOrcFilter();renderOrc2027();}
 function orcAll(){const orc=DATA.orcamento_2027||[];orcSel=new Set(orc.map((_,i)=>i));buildOrcFilter();renderOrc2027();}
 function orcClear(){orcSel=new Set([0]);buildOrcFilter();renderOrc2027();}
+/* ── VERBA COMPRAS ── */
+let _vcCharts = {};
+function renderVerbaCompras(){
+  const vc = DATA.verba_compras || [];
+  if(!vc.length){ document.getElementById('vc-kpis').innerHTML='<div class="loading">Sem dados de Verba Compras.</div>'; return; }
+
+  const fmt = v => 'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const fmtPct = v => (v*100).toFixed(1)+'%';
+
+  // --- KPIs (mês mais recente com dados) ---
+  const atual = vc[vc.length-1];
+  const pctCor = atual.pct>=0.9?'#ef4444':atual.pct>=0.6?'#f59e0b':'#22c55e';
+  document.getElementById('vc-kpis').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">Verba Total (${atual.mes})</div><div class="kpi-value" style="color:#38bdf8">${fmt(atual.verba)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Gasto Programado (${atual.mes})</div><div class="kpi-value" style="color:#f59e0b">${fmt(atual.gasto)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Saldo Disponível (${atual.mes})</div><div class="kpi-value" style="color:#22c55e">${fmt(atual.saldo)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">% Comprometido (${atual.mes})</div><div class="kpi-value" style="color:${pctCor}">${fmtPct(atual.pct)}</div></div>
+  `;
+
+  const meses = vc.map(r=>r.mes);
+  const verbas = vc.map(r=>r.verba);
+  const gastos = vc.map(r=>r.gasto);
+  const saldos = vc.map(r=>r.saldo);
+  const pcts   = vc.map(r=>+(r.pct*100).toFixed(1));
+
+  const baseOpts = { responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{color:'#94a3b8',font:{size:11}}}} };
+  const scaleOpts = { ticks:{color:'#94a3b8',font:{size:11}}, grid:{color:'rgba(255,255,255,0.05)'} };
+
+  // Destruir charts anteriores
+  Object.values(_vcCharts).forEach(c=>{ try{c.destroy();}catch(e){} });
+  _vcCharts = {};
+
+  // 1. Barras: Verba vs Gasto
+  _vcCharts.barras = new Chart(document.getElementById('cVcBarras').getContext('2d'),{
+    type:'bar',
+    data:{ labels:meses, datasets:[
+      { label:'Verba Total', data:verbas, backgroundColor:'rgba(56,189,248,0.3)', borderColor:'#38bdf8', borderWidth:2, borderRadius:6 },
+      { label:'Gasto Programado', data:gastos, backgroundColor:'rgba(245,158,11,0.5)', borderColor:'#f59e0b', borderWidth:2, borderRadius:6 }
+    ]},
+    options:{...baseOpts, scales:{ x:{...scaleOpts}, y:{...scaleOpts, ticks:{...scaleOpts.ticks, callback:v=>'R$ '+v.toLocaleString('pt-BR')}} }}
+  });
+
+  // 2. Linha: % comprometimento
+  _vcCharts.pct = new Chart(document.getElementById('cVcPct').getContext('2d'),{
+    type:'line',
+    data:{ labels:meses, datasets:[{
+      label:'% Comprometido', data:pcts, borderColor:'#f59e0b', backgroundColor:'rgba(245,158,11,0.1)',
+      fill:true, tension:0.4, pointBackgroundColor:'#f59e0b', pointRadius:5, borderWidth:2
+    },{
+      label:'Limite 80%', data:meses.map(()=>80), borderColor:'rgba(239,68,68,0.5)',
+      borderDash:[6,4], pointRadius:0, borderWidth:1.5, fill:false
+    }]},
+    options:{...baseOpts, scales:{
+      x:{...scaleOpts},
+      y:{...scaleOpts, min:0, max:100, ticks:{...scaleOpts.ticks, callback:v=>v+'%'}}
+    }}
+  });
+
+  // 3. Barras horizontais: saldo disponível
+  _vcCharts.saldo = new Chart(document.getElementById('cVcSaldo').getContext('2d'),{
+    type:'bar',
+    data:{ labels:meses, datasets:[{
+      label:'Saldo Disponível', data:saldos,
+      backgroundColor: saldos.map(s=>s>100000?'rgba(34,197,94,0.5)':s>50000?'rgba(245,158,11,0.5)':'rgba(239,68,68,0.5)'),
+      borderColor: saldos.map(s=>s>100000?'#22c55e':s>50000?'#f59e0b':'#ef4444'),
+      borderWidth:2, borderRadius:6
+    }]},
+    options:{...baseOpts, indexAxis:'y', scales:{
+      x:{...scaleOpts, ticks:{...scaleOpts.ticks, callback:v=>'R$ '+v.toLocaleString('pt-BR')}},
+      y:{...scaleOpts}
+    }}
+  });
+
+  // 4. Donut: mês atual gasto vs saldo
+  _vcCharts.donut = new Chart(document.getElementById('cVcDonut').getContext('2d'),{
+    type:'doughnut',
+    data:{ labels:['Gasto Programado','Saldo Disponível'], datasets:[{
+      data:[atual.gasto, atual.saldo],
+      backgroundColor:['rgba(245,158,11,0.7)','rgba(34,197,94,0.7)'],
+      borderColor:['#f59e0b','#22c55e'], borderWidth:2, hoverOffset:8
+    }]},
+    options:{...baseOpts, cutout:'65%', plugins:{
+      legend:{position:'bottom', labels:{color:'#94a3b8',font:{size:11},padding:16}},
+      tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.parsed)}}
+    }}
+  });
+
+  // Tabela
+  const statusLabel = pct => pct>=0.9?'🔴 Crítico':pct>=0.6?'🟡 Atenção':'🟢 OK';
+  document.getElementById('vc-tbl-body').innerHTML = vc.map(r=>`
+    <tr style="border-top:1px solid rgba(255,255,255,0.05)">
+      <td style="padding:10px;color:#e2e8f0;font-weight:600">${r.mes} 2027</td>
+      <td style="padding:10px;text-align:right;color:#38bdf8">${fmt(r.verba)}</td>
+      <td style="padding:10px;text-align:right;color:#f59e0b">${fmt(r.gasto)}</td>
+      <td style="padding:10px;text-align:right;color:${r.saldo>100000?'#22c55e':r.saldo>50000?'#f59e0b':'#ef4444'}">${fmt(r.saldo)}</td>
+      <td style="padding:10px;text-align:right">
+        <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px">
+          <div style="width:80px;height:6px;background:rgba(255,255,255,0.1);border-radius:3px;overflow:hidden">
+            <div style="width:${(r.pct*100).toFixed(1)}%;height:100%;background:${r.pct>=0.9?'#ef4444':r.pct>=0.6?'#f59e0b':'#22c55e'};border-radius:3px;transition:width 0.5s"></div>
+          </div>
+          <span style="color:#e2e8f0;min-width:40px">${fmtPct(r.pct)}</span>
+        </div>
+      </td>
+      <td style="padding:10px;text-align:center">${statusLabel(r.pct)}</td>
+    </tr>
+  `).join('');
+}
+
+function renderGerencial2027(){
+  const g=DATA&&DATA.gerencial2027;
+  if(!g||!g.linhas||!g.linhas.length) return;
+  const linhas=g.linhas;
+  const meses=g.meses||[];
+  const fmtV=v=>v===0||v===null||v===undefined?'—':'R$ '+Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0});
+
+  // KPIs sumários
+  const lRec=linhas.find(l=>l.label==='Receita Bruta');
+  const lRes=linhas.find(l=>l.tipo==='total');
+  const totPrevR=lRec?lRec.prev.reduce((s,v)=>s+v,0):0;
+  const totRealR=lRec?lRec.real.reduce((s,v)=>s+v,0):0;
+  const totPrevL=lRes?lRes.prev.reduce((s,v)=>s+v,0):0;
+  const totRealL=lRes?lRes.real.reduce((s,v)=>s+v,0):0;
+  const kpiEl=document.getElementById('g27-kpis');
+  if(kpiEl){
+    kpiEl.innerHTML=[
+      {l:'Receita Bruta Prevista (Ano)',v:totPrevR,c:'#60a5fa'},
+      {l:'Receita Bruta Realizada (Ano)',v:totRealR,c:'#4ade80'},
+      {l:'Resultado Líq. Previsto (Ano)',v:totPrevL,c:'#60a5fa'},
+      {l:'Resultado Líq. Realizado (Ano)',v:totRealL,c:totRealL>=0?'#4ade80':'#f87171'},
+    ].map(k=>`<div class="g27-kpi"><div class="g27-kpi-lbl">${k.l}</div><div class="g27-kpi-val" style="color:${k.c}">${fmtV(k.v)}</div></div>`).join('');
+  }
+
+  // ── TABELA LINHA A LINHA: Previsto vs Realizado por mês ──
+  const tblEl=document.getElementById('g27-tbl-receita')||document.getElementById('ger27-tbl');
+  const tblLEl=document.getElementById('g27-tbl-resultado');
+  // Usa g27-tbl-receita como tabela principal completa
+  if(tblEl){
+    const NC=meses.length;
+    let h=`<thead><tr>
+      <th style="text-align:left;min-width:220px;position:sticky;left:0;background:#0f172a;z-index:2">Item</th>`;
+    meses.forEach(m=>{ h+=`<th colspan="2" style="text-align:center;min-width:140px;border-left:1px solid rgba(255,255,255,.12)">${m}</th>`; });
+    h+=`<th colspan="2" style="text-align:center;min-width:150px;border-left:2px solid rgba(255,255,255,.2);background:#0f172a">TOTAL</th></tr>`;
+    h+=`<tr><th style="position:sticky;left:0;background:#0f172a"></th>`;
+    meses.forEach(()=>{ h+=`<th style="text-align:right;font-size:11px;color:#60a5fa;border-left:1px solid rgba(255,255,255,.08)">Prev</th><th style="text-align:right;font-size:11px;color:#4ade80">Real</th>`; });
+    h+=`<th style="text-align:right;font-size:11px;color:#60a5fa;border-left:2px solid rgba(255,255,255,.2)">Prev</th><th style="text-align:right;font-size:11px;color:#4ade80">Real</th></tr></thead><tbody>`;
+
+    linhas.forEach(l=>{
+      const totP=l.prev.reduce((s,v)=>s+v,0);
+      const totR=l.real.reduce((s,v)=>s+v,0);
+      const hasData=l.prev.some(v=>v!==0)||l.real.some(v=>v!==0);
+      if(!hasData&&l.tipo==='item')return;
+
+      if(l.tipo==='grupo'){
+        const isNeg=l.label.includes('(-)')||l.label.toLowerCase().startsWith('(-');
+        const clr=isNeg?'#fb923c':'#60a5fa';
+        const bg=isNeg?'rgba(251,146,60,.08)':'rgba(96,165,250,.07)';
+        h+=`<tr style="background:${bg}">
+          <td style="color:${clr};font-weight:700;position:sticky;left:0;background:rgba(15,23,42,.98);border-left:3px solid ${clr};padding-left:8px">${l.label}</td>`;
+        l.prev.forEach((p,i)=>{
+          const r=l.real[i]||0;
+          h+=`<td style="text-align:right;color:#60a5fa;font-weight:700;border-left:1px solid rgba(255,255,255,.08)">${p?fmtV(p):'—'}</td>`;
+          h+=`<td style="text-align:right;color:${r>=0?'#4ade80':'#f87171'};font-weight:700">${r?fmtV(r):'—'}</td>`;
+        });
+        h+=`<td style="text-align:right;color:#60a5fa;font-weight:700;border-left:2px solid rgba(255,255,255,.18)">${totP?fmtV(totP):'—'}</td>`;
+        h+=`<td style="text-align:right;color:${totR>=0?'#4ade80':'#f87171'};font-weight:700">${totR?fmtV(totR):'—'}</td></tr>`;
+      } else if(l.tipo==='total'){
+        h+=`<tr class="total-row highlight-row">
+          <td style="position:sticky;left:0;background:#1e293b;font-weight:700">${l.label}</td>`;
+        l.prev.forEach((p,i)=>{
+          const r=l.real[i]||0;
+          h+=`<td style="text-align:right;color:#60a5fa;font-weight:700;border-left:1px solid rgba(255,255,255,.12)">${p?fmtV(p):'—'}</td>`;
+          h+=`<td style="text-align:right;color:${r>=0?'#4ade80':'#f87171'};font-weight:700">${r?fmtV(r):'—'}</td>`;
+        });
+        h+=`<td style="text-align:right;color:#60a5fa;font-weight:700;border-left:2px solid rgba(255,255,255,.2)">${totP?fmtV(totP):'—'}</td>`;
+        h+=`<td style="text-align:right;color:${totR>=0?'#4ade80':'#f87171'};font-weight:700">${totR?fmtV(totR):'—'}</td></tr>`;
+      } else {
+        h+=`<tr>
+          <td style="padding-left:24px;color:#94a3b8;font-size:12px;position:sticky;left:0;background:rgba(15,23,42,.97)">↳ ${l.label}</td>`;
+        l.prev.forEach((p,i)=>{
+          const r=l.real[i]||0;
+          h+=`<td style="text-align:right;color:#93c5fd;font-size:12px;border-left:1px solid rgba(255,255,255,.06)">${p?fmtV(p):'—'}</td>`;
+          h+=`<td style="text-align:right;color:${r>=0?'#86efac':'#fca5a5'};font-size:12px">${r?fmtV(r):'—'}</td>`;
+        });
+        h+=`<td style="text-align:right;color:#93c5fd;font-size:12px;border-left:2px solid rgba(255,255,255,.12)">${totP?fmtV(totP):'—'}</td>`;
+        h+=`<td style="text-align:right;color:${totR>=0?'#86efac':'#fca5a5'};font-size:12px">${totR?fmtV(totR):'—'}</td></tr>`;
+      }
+    });
+    h+=`</tbody>`;
+    tblEl.innerHTML=h;
+  }
+  // Oculta segunda tabela redundante
+  if(tblLEl) tblLEl.style.display='none';
+
+  // Gráficos resumidos
+  const labels=meses;
+  const prevR=lRec?lRec.prev:meses.map(()=>0);
+  const realR=lRec?lRec.real:meses.map(()=>0);
+  const prevL=lRes?lRes.prev:meses.map(()=>0);
+  const realL=lRes?lRes.real:meses.map(()=>0);
+  function mkG27Chart(id,datasets){
+    const cv=document.getElementById(id);
+    if(!cv) return;
+    if(cv._g27chart) cv._g27chart.destroy();
+    cv._g27chart=new Chart(cv,{
+      type:'bar',
+      data:{labels,datasets},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{labels:{color:'#94a3b8',boxWidth:12}},tooltip:{callbacks:{label:c=>'R$ '+c.raw.toLocaleString('pt-BR',{minimumFractionDigits:0})}}},
+        scales:{x:{ticks:{color:'#64748b'},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{color:'#64748b',callback:v=>v>=1000?(v/1000).toFixed(0)+'k':v},grid:{color:'rgba(255,255,255,.06)'}}}}
+    });
+  }
+  mkG27Chart('g27ChartReceita',[
+    {label:'Previsto',data:prevR,backgroundColor:'rgba(96,165,250,.5)',borderColor:'#60a5fa',borderWidth:1,borderRadius:4},
+    {label:'Realizado',data:realR,backgroundColor:'rgba(74,222,128,.5)',borderColor:'#4ade80',borderWidth:1,borderRadius:4},
+  ]);
+  mkG27Chart('g27ChartResultado',[
+    {label:'Previsto',data:prevL,backgroundColor:'rgba(96,165,250,.5)',borderColor:'#60a5fa',borderWidth:1,borderRadius:4},
+    {label:'Realizado',data:realL,backgroundColor:realL.map(v=>v>=0?'rgba(74,222,128,.5)':'rgba(248,113,113,.5)'),borderColor:realL.map(v=>v>=0?'#4ade80':'#f87171'),borderWidth:1,borderRadius:4},
+  ]);
+}
+
 function renderOrc2027(){
   if(!DATA||!DATA.orcamento_2027) return;
   const allMonths=DATA.orcamento_2027;
@@ -2698,7 +2975,10 @@ function renderOrc2027(){
     try{
       const cc=JSON.parse(localStorage.getItem('cc_data_v2')||'{}');
       const itau  =(cc.itau  &&cc.itau.result  &&cc.itau.result.saldoFinal  !=null)?cc.itau.result.saldoFinal  :null;
-      const sicoob=(cc.sicoob&&cc.sicoob.result&&cc.sicoob.result.saldoFinal!=null)?cc.sicoob.result.saldoFinal:null;
+      let sicoob=(cc.sicoob&&cc.sicoob.result&&cc.sicoob.result.saldoFinal!=null)?cc.sicoob.result.saldoFinal:null;
+      // Exclui cheque especial do saldo Sicoob (limite com juros, não é saldo próprio)
+      if(sicoob!==null && cc.sicoob && cc.sicoob.result && cc.sicoob.result.chequeEspecial)
+        sicoob = sicoob - cc.sicoob.result.chequeEspecial;
       return {itau, sicoob, total:(itau||0)+(sicoob||0)};
     }catch(e){ return {itau:null,sicoob:null,total:0}; }
   }
@@ -3672,6 +3952,12 @@ loadData();
           CC[banco].lancamentos = p[banco].lancamentos;
           CC[banco].result      = p[banco].result || null;
           CC[banco].nome        = p[banco].nome   || '';
+          // Sicoob: recalcula saldoFinal excluindo cheque especial (limite com juros)
+          if(banco==='sicoob' && CC[banco].result){
+            const r = CC[banco].result;
+            const che = r.chequeEspecial || 0;
+            if(che > 0) r.saldoFinal = (r.saldoFinal || 0) - che;
+          }
           ccRender(banco, CC[banco].result, CC[banco].nome, true);
         }
       });
@@ -3993,9 +4279,10 @@ loadData();
     const totalEnt = lancamentos.filter(l=>l.tipo==='entrada').reduce((s,l)=>s+l.valor,0);
     const totalSai = lancamentos.filter(l=>l.tipo==='saida').reduce((s,l)=>s+l.valor,0);
 
+    // Saldo disponível real = exclui cheque especial (limite com juros, não é saldo próprio)
     const saldoFinal = saldoDisponivel !== null
-      ? saldoDisponivel
-      : saldoEmConta + saldoRDC + chequeEspecial;
+      ? saldoDisponivel - chequeEspecial
+      : saldoEmConta + saldoRDC;
 
     const saldoInicial = saldoEmConta - totalEnt + totalSai;
     let saldo = saldoInicial;
@@ -6279,6 +6566,1012 @@ loadData();
 })();
 
 </script>
-<script src="marketplace.js?v=20261116"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/* ══════════════════════════════════════════════════════════════════════
+   MARKETPLACES — Curva ABC (acumulado) + Relatório de Compra (semanal)
+   Planilha exportada do ML Central de Vendedores
+   Colunas-chave (0-based): [0]N.º venda [1]Data [2]Estado [6]Unid
+     [7]Receita [22]SKU [23]MLB [24]Título [25]Variação [26]Preço unit.
+══════════════════════════════════════════════════════════════════════ */
+(function(){
+'use strict';
+
+/* ── Empresas ── */
+const EMPRESAS = [
+  {k:'VIP',   nome:'VIP MX',  cor:'#e31b1b'},
+  {k:'VIDAL', nome:'Vidal',   cor:'#3b82f6'},
+  {k:'V3',    nome:'V3',      cor:'#10b981'},
+];
+
+/*
+  DB[empresa] = {
+    semanas: [
+      { id: "2026-11-23_2026-11-29", ini: "2026-11-23", fim: "2026-11-29",
+        importadoEm: "...", rows: [{id,data,sku,titulo,variacao,mlb,unidades,receita,cancelada,devolucao}] }
+    ]
+  }
+  Curva ABC: soma TODAS as semanas (acumulado)
+  Relatório de Compra: por semana selecionada
+*/
+let DB = {};
+try{ DB = JSON.parse(localStorage.getItem('mp_db_v3')||'{}'); }catch(e){ DB={}; }
+
+let mpEmpresa = 'VIP';
+let mpSemanaIdx = 0; // índice da semana selecionada no relatório de compra
+
+const st = {abcCrit:'receita', abcBusca:'', abcClasse:'todas',
+            cpBusca:'', cpClasse:'todas', cpSort:'repor'};
+
+/* ── Utilitários ── */
+const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const R$  = v => 'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const N   = v => Number(v||0).toLocaleString('pt-BR');
+const P   = (v,d=1) => Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})+'%';
+
+function salvarDB(){ try{ localStorage.setItem('mp_db_v3', JSON.stringify(DB)); }catch(e){} }
+
+/* ── Parse datas ML ("29 de novembro de 2026 21:48 hs.") ── */
+const MESES = {janeiro:1,fevereiro:2,março:3,abril:4,maio:5,junho:6,
+               julho:7,agosto:8,setembro:9,outubro:10,novembro:11,dezembro:12};
+function parseDataML(s){
+  if(!s) return null;
+  const m = String(s).match(/(\d{1,2})\s+de\s+(\w+)\s+de\s+(\d{4})/i);
+  if(!m) return null;
+  const mes = MESES[m[2].toLowerCase()];
+  if(!mes) return null;
+  return m[3]+'-'+String(mes).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');
+}
+
+const STATUS_CANC  = new Set(['Venda cancelada. Não envie.','Cancelada pelo comprador']);
+const STATUS_DEVOL = new Set(['Devolução a caminho','Devolução em preparação','Reclamação com devolução habilitada']);
+
+/* ── Leitura do Excel ── */
+function lerPlanilha(arquivo, empresa, callback){
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const wb = XLSX.read(new Uint8Array(e.target.result), {type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const raw = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+
+      // Encontrar linha de header buscando 'N.º de venda' em qualquer coluna
+      let hIdx = -1;
+      for(let i=0;i<raw.length;i++){
+        if(raw[i].some(c=>String(c).trim()==='N.º de venda')){ hIdx=i; break; }
+      }
+      if(hIdx<0){ alert('Planilha inválida: coluna "N.º de venda" não encontrada.'); return; }
+
+      // Mapear colunas pelo nome — robusto a merged cells e versões diferentes do ML
+      // Usa firstOf() pois 'Unidades' e 'Estado' aparecem múltiplas vezes no header ML
+      const hdr = raw[hIdx];
+      function firstOf(...names){
+        for(const name of names){
+          const i = hdr.findIndex(v=>String(v||'').trim()===name);
+          if(i>=0) return i;
+        }
+        return -1;
+      }
+      const C = {
+        id:       firstOf('N.º de venda')       ?? 0,
+        data:     firstOf('Data de venda')       ?? 1,
+        estado:   firstOf('Estado')              ?? 3,
+        unidades: firstOf('Unidades')            ?? 7,
+        receita:  firstOf('Receita por produtos (BRL)') ?? 8,
+        sku:      firstOf('SKU')                 ?? 23,
+        mlb:      firstOf('# de anúncio')        ?? 24,
+        titulo:   firstOf('Título do anúncio')   ?? 25,
+        variacao: firstOf('Variação')            ?? 26,
+        preco:    firstOf('Preço unitário de venda do anúncio (BRL)') ?? 27,
+        comprador:firstOf('Dados pessoais ou da empresa','dados pessoais ou da empresa','Nome do comprador','nome do comprador') ?? 30,
+      };
+
+      const rows = [];
+      let dMin='', dMax='';
+      for(let i=hIdx+1;i<raw.length;i++){
+        const r = raw[i];
+        if(!r[C.id]) continue;
+        const data = parseDataML(r[C.data]);
+        const estado = String(r[C.estado]||'');
+        rows.push({
+          id:       String(r[C.id]),
+          data:     data,
+          estado:   estado,
+          cancelada: STATUS_CANC.has(estado),
+          devolucao: STATUS_DEVOL.has(estado),
+          unidades:  Number(r[C.unidades])||0,
+          receita:   Number(r[C.receita])||0,
+          sku:       String(r[C.sku]||'').trim(),
+          mlb:       String(r[C.mlb]||'').trim(),
+          titulo:    String(r[C.titulo]||'').trim(),
+          variacao:  String(r[C.variacao]||'').trim(),
+          preco:     Number(r[C.preco])||0,
+          comprador: (function(){
+            /* Col AE: "Dados pessoais ou da empresa" — contém nome completo do comprador */
+            /* Pode ter formato: "João Silva" ou conteúdo extra — pegamos só o nome */
+            const raw = String(r[C.comprador]||'').trim();
+            /* Remove CPF/CNPJ e tudo depois (ex: "João Silva CPF: 123...") */
+            return raw.replace(/\s*(CPF|CNPJ|cnpj|cpf)\s*[:\d.\-/]+.*/i,'').trim().toLowerCase();
+          })(),
+        });
+        if(data){ if(!dMin||data<dMin) dMin=data; if(!dMax||data>dMax) dMax=data; }
+      }
+
+      const semanaId = dMin+'_'+dMax;
+      if(!DB[empresa]) DB[empresa] = {semanas:[]};
+
+      // Verificar se semana já existe
+      const existe = DB[empresa].semanas.find(s=>s.id===semanaId);
+      let novas = rows.length;
+      if(existe){
+        // Merge por ID de venda
+        const idsExist = new Set(existe.rows.map(r=>r.id));
+        const novasRows = rows.filter(r=>!idsExist.has(r.id));
+        novas = novasRows.length;
+        existe.rows = existe.rows.concat(novasRows);
+        existe.importadoEm = new Date().toLocaleString('pt-BR');
+      } else {
+        DB[empresa].semanas.push({
+          id: semanaId,
+          ini: dMin,
+          fim: dMax,
+          importadoEm: new Date().toLocaleString('pt-BR'),
+          rows: rows,
+        });
+        // Ordenar semanas por data
+        DB[empresa].semanas.sort((a,b)=>a.ini>b.ini?-1:1);
+      }
+
+      salvarDB();
+      callback(rows.length, novas, dMin, dMax);
+    }catch(err){
+      alert('Erro ao ler planilha: '+err.message);
+      console.error(err);
+    }
+  };
+  reader.readAsArrayBuffer(arquivo);
+}
+
+/* ── Dados ── */
+function semanasEmpresa(empresa){ return (DB[empresa]||{semanas:[]}).semanas; }
+function todasRowsValidas(empresa){
+  // Curva ABC: acumula todas as semanas, sem canceladas/devoluções
+  // Deduplicar por ID de venda
+  const all = new Map();
+  semanasEmpresa(empresa).forEach(sem=>{
+    sem.rows.forEach(r=>{ if(!r.cancelada && !r.devolucao) all.set(r.id, r); });
+  });
+  return [...all.values()];
+}
+function rowsSemana(empresa, idx){
+  const sems = semanasEmpresa(empresa);
+  if(!sems.length) return [];
+  const sem = sems[idx]||sems[0];
+  return sem.rows.filter(r=>!r.cancelada && !r.devolucao);
+}
+
+/* ── Agrupamento por SKU ── */
+function agruparRows(rows){
+  const map = {};
+  rows.forEach(r=>{
+    if(!r.sku) return;
+    if(!map[r.sku]){
+      map[r.sku]={sku:r.sku, mlbs:new Set(), titulos:new Set(), variacoes:new Set(),
+        unidades:0, receita:0, qtdVendas:0, preco:0};
+    }
+    const s=map[r.sku];
+    s.unidades += r.unidades;
+    s.receita  += r.receita;
+    s.qtdVendas++;
+    if(r.mlb) s.mlbs.add(r.mlb);
+    if(r.titulo) s.titulos.add(r.titulo.trim());
+    if(r.variacao) s.variacoes.add(r.variacao.trim());
+    if(r.preco>s.preco) s.preco=r.preco;
+  });
+  return Object.values(map).map(s=>({
+    ...s,
+    mlbs:[...s.mlbs],
+    // Título: usa o mais curto (geralmente o mais genérico/limpo)
+    titulo:[...s.titulos].sort((a,b)=>a.length-b.length)[0]||'',
+    // Variação: lista todas separadas por " | "
+    variacao:[...s.variacoes].sort().join(' | '),
+  }));
+}
+
+/* ── Curva ABC ── */
+function calcCurvaABC(skus, crit){
+  const sorted = [...skus].sort((a,b)=>crit==='unidades'?b.unidades-a.unidades:b.receita-a.receita);
+  const total = sorted.reduce((t,s)=>t+(crit==='unidades'?s.unidades:s.receita),0)||1;
+  let acum=0;
+  return sorted.map(s=>{
+    const v=crit==='unidades'?s.unidades:s.receita;
+    acum+=v;
+    const pct=v/total*100, pctAcum=acum/total*100;
+    return {...s, _v:v, _pct:pct, _pctAcum:pctAcum, _cls:pctAcum<=80?'A':pctAcum<=95?'B':'C'};
+  });
+}
+
+/* ── UI ── */
+function btnImportar(empresa, pagina){
+  const emp=EMPRESAS.find(e=>e.k===empresa)||EMPRESAS[0];
+  return `<label style="background:${emp.cor};color:#fff;padding:8px 18px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:8px;letter-spacing:.3px;box-shadow:0 2px 8px ${emp.cor}44;transition:opacity .15s" onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
+    📥 Importar planilha ${emp.nome}
+    <input type="file" accept=".xlsx,.xls" style="display:none"
+      onchange="mpImportar(event,'${empresa}','${pagina}')">
+  </label>`;
+}
+
+function tabsEmpresa(pagina){
+  return `<div style="display:flex;gap:6px;margin-bottom:20px;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:0">${EMPRESAS.map(e=>{
+    const sems = semanasEmpresa(e.k);
+    const cor = (EMPRESAS.find(x=>x.k===e.k)||{cor:'#aaa'}).cor;
+    const ativo = mpEmpresa===e.k;
+    const badge = sems.length ? `<span style="background:${ativo?cor+'33':'rgba(255,255,255,.07)'};color:${ativo?cor:'#666'};font-size:10px;font-weight:700;padding:1px 6px;border-radius:20px;margin-left:6px">${sems.length}</span>` : '';
+    return `<button onclick="mpSetConta('${e.k}','${pagina}')"
+      style="background:none;border:none;border-bottom:3px solid ${ativo?cor:'transparent'};color:${ativo?cor:'#666'};padding:10px 20px;cursor:pointer;font-size:14px;font-weight:${ativo?700:500};transition:color .15s;margin-bottom:-1px;display:flex;align-items:center"
+      onmouseover="if(!${ativo})this.style.color='#aaa'" onmouseout="if(!${ativo})this.style.color='#666'">${e.nome}${badge}</button>`;
+  }).join('')}</div>`;
+}
+
+function emptyMpHTML(empresa){
+  const emp=EMPRESAS.find(e=>e.k===empresa)||EMPRESAS[0];
+  return `<div class="mp-empty">
+    <div style="font-size:36px;margin-bottom:12px">📂</div>
+    <b>Sem dados importados para ${emp.nome}</b><br>
+    <span style="color:#888;font-size:13px">Baixe o relatório de vendas no ML (Central de Vendedores → Relatórios → Vendas) e importe aqui.</span>
+    <div style="margin-top:16px">${btnImportar(empresa,'mp-abc')}</div>
+  </div>`;
+}
+
+/* ══════════ CURVA ABC ══════════ */
+function renderABC(){
+  const pg=document.getElementById('page-mp-abc');
+  if(!pg) return;
+  const emp=EMPRESAS.find(e=>e.k===mpEmpresa)||EMPRESAS[0];
+  const sems=semanasEmpresa(mpEmpresa);
+
+  let h=`<div style="margin-bottom:24px">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+          <span style="font-size:22px">📈</span>
+          <h2 style="margin:0;font-size:22px;font-weight:800;color:${emp.cor}">Curva ABC</h2>
+          <span style="color:#555;font-size:20px;font-weight:300">|</span>
+          <span style="color:#ccc;font-size:18px;font-weight:600">${emp.nome}</span>
+        </div>
+        <p style="margin:0;color:#666;font-size:12px;padding-left:32px">Acumulado de todas as semanas importadas · ${sems.length} semana${sems.length!==1?'s':''} · vendas válidas</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
+        ${btnImportar(mpEmpresa,'mp-abc')}
+        ${sems.length?`<button onclick="mpLimpar('${mpEmpresa}','mp-abc')"
+          style="background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.25);color:#f87171;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px">🗑 Limpar</button>`:''}
+      </div>
+    </div>
+  </div>`;
+  h += tabsEmpresa('mp-abc');
+
+  if(!sems.length){ pg.innerHTML=h+emptyMpHTML(mpEmpresa); return; }
+
+  // Info semanas importadas
+  h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">`;
+  sems.forEach(s=>{
+    h+=`<span style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:3px 10px;font-size:11px;color:#aaa">
+      📅 ${s.ini} → ${s.fim} · ${N(s.rows.length)} vendas</span>`;
+  });
+  h+=`</div>`;
+
+  const skus=agruparRows(todasRowsValidas(mpEmpresa));
+  const abc=calcCurvaABC(skus, st.abcCrit);
+  const totGeral=abc.reduce((t,s)=>t+s._v,0)||1;
+
+  const resumo=['A','B','C'].map(k=>{
+    const x=abc.filter(s=>s._cls===k);
+    return {k, n:x.length, v:x.reduce((t,s)=>t+(st.abcCrit==='unidades'?s.unidades:s.receita),0)};
+  });
+  const fmtV=v=>st.abcCrit==='unidades'?N(v)+' un.':R$(v);
+
+  h+=`<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px;padding:12px 16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:10px">
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:11px;color:#555;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Critério</span>
+      <div class="mp-seg">
+        <button class="${st.abcCrit==='receita'?'on':''}" onclick="mpABC('crit','receita')">Faturamento</button>
+        <button class="${st.abcCrit==='unidades'?'on':''}" onclick="mpABC('crit','unidades')">Unidades</button>
+      </div>
+    </div>
+    <div style="width:1px;height:24px;background:rgba(255,255,255,.08)"></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:11px;color:#555;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Classe</span>
+      <div class="mp-seg">
+        ${['todas','A','B','C'].map(c=>`<button class="${st.abcClasse===c?'on':''}" onclick="mpABC('classe','${c}')">${c==='todas'?'Todas':c}</button>`).join('')}
+      </div>
+    </div>
+    <div style="width:1px;height:24px;background:rgba(255,255,255,.08)"></div>
+    <input type="text" placeholder="🔍  Buscar SKU ou produto…" value="${esc(st.abcBusca)}"
+      oninput="mpABC('busca',this.value)"
+      style="flex:1;min-width:200px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#fff;padding:7px 12px;border-radius:7px;font-size:13px;outline:none">
+  </div>`;
+
+  h+=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px">`;
+  resumo.forEach(r=>{
+    const cor=r.k==='A'?'#4ade80':r.k==='B'?'#fbbf24':'#f87171';
+    const pct=totGeral?r.v/totGeral*100:0;
+    h+=`<div style="background:${cor}0d;border:1px solid ${cor}33;border-radius:12px;padding:16px 20px;position:relative;overflow:hidden">
+      <div style="position:absolute;top:0;left:0;width:${pct.toFixed(1)}%;height:3px;background:${cor};border-radius:3px 0 0 0"></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <span style="background:${cor};color:#000;font-weight:900;font-size:14px;width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center">${r.k}</span>
+        <span style="color:#ccc;font-size:14px;font-weight:600">Classe ${r.k}</span>
+      </div>
+      <div style="font-size:22px;font-weight:800;color:#fff;margin-bottom:4px">${fmtV(r.v)}</div>
+      <div style="font-size:12px;color:#666">${N(r.n)} SKUs &nbsp;·&nbsp; <span style="color:${cor};font-weight:700">${P(pct)}</span> do total</div>
+    </div>`;
+  });
+  h+=`</div><div style="font-size:11px;color:#555;margin-bottom:8px;font-weight:600" id="mp-abc-count"></div>
+  <div class="mp-scroll" id="mp-abc-tbl"></div>`;
+
+  pg.innerHTML=h;
+  tabelaABC(abc);
+}
+
+function tabelaABC(abcData){
+  const abc = abcData||calcCurvaABC(agruparRows(todasRowsValidas(mpEmpresa)), st.abcCrit);
+  let f=abc;
+  if(st.abcClasse!=='todas') f=f.filter(s=>s._cls===st.abcClasse);
+  if(st.abcBusca){ const q=st.abcBusca.toLowerCase(); f=f.filter(s=>s.sku.toLowerCase().includes(q)||s.titulo.toLowerCase().includes(q)); }
+  const c=document.getElementById('mp-abc-count');
+  if(c) c.textContent=N(f.length)+' SKUs';
+  const tbl=document.getElementById('mp-abc-tbl');
+  if(!tbl) return;
+  const isFat=st.abcCrit==='receita';
+  tbl.innerHTML=`<table class="mp-tbl"><thead><tr>
+    <th>#</th><th>Cls</th><th class="l">SKU</th><th class="l">Produto</th><th class="l">Variação</th>
+    <th>${isFat?'Faturamento':'Unidades'}</th><th>% período</th><th>% acum.</th>
+    <th>Qtd vendas</th><th>MLB</th>
+  </tr></thead><tbody>${
+  f.map((s,i)=>{
+    const cor=s._cls==='A'?'#4ade80':s._cls==='B'?'#fbbf24':'#f87171';
+    return `<tr>
+      <td style="color:#555">${i+1}</td>
+      <td><span class="mp-cls ${s._cls}" style="color:${cor}">${s._cls}</span></td>
+      <td style="font-family:monospace;font-size:11px;color:#e2e8f0">${esc(s.sku)}</td>
+      <td class="t l" style="max-width:220px">${esc(s.titulo)}</td>
+      <td class="l" style="color:#888;font-size:11px">${esc(s.variacao)}</td>
+      <td>${isFat?R$(s._v):N(s._v)}</td>
+      <td>${P(s._pct)}</td>
+      <td style="color:${cor}">${P(s._pctAcum)}</td>
+      <td>${N(s.qtdVendas)}</td>
+      <td style="font-size:10px;color:#666">${esc(s.mlbs.slice(0,2).join(', '))}</td>
+    </tr>`;
+  }).join('')
+  }</tbody></table>`;
+}
+
+/* ══════════ RELATÓRIO DE COMPRA (por semana) ══════════ */
+function renderCompra(){
+  const pg=document.getElementById('page-mp-compra');
+  if(!pg) return;
+  const emp=EMPRESAS.find(e=>e.k===mpEmpresa)||EMPRESAS[0];
+  const sems=semanasEmpresa(mpEmpresa);
+
+  let h=`<div style="margin-bottom:24px">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+          <span style="font-size:22px">🧾</span>
+          <h2 style="margin:0;font-size:22px;font-weight:800;color:${emp.cor}">Relatório de Compra</h2>
+          <span style="color:#555;font-size:20px;font-weight:300">|</span>
+          <span style="color:#ccc;font-size:18px;font-weight:600">${emp.nome}</span>
+        </div>
+        <p style="margin:0;color:#666;font-size:12px;padding-left:32px">Sugestão de reposição baseada nas vendas da semana selecionada</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
+        ${btnImportar(mpEmpresa,'mp-compra')}
+        ${sems.length?`<button onclick="mpLimpar('${mpEmpresa}','mp-compra')"
+          style="background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.25);color:#f87171;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px">🗑 Limpar</button>`:''}
+      </div>
+    </div>
+  </div>`;
+  h += tabsEmpresa('mp-compra');
+
+  if(!sems.length){ pg.innerHTML=h+emptyMpHTML(mpEmpresa); return; }
+
+  // Seletor de semanas
+  if(mpSemanaIdx>=sems.length) mpSemanaIdx=0;
+  h+=`<div style="margin-bottom:20px">
+    <div style="font-size:11px;color:#555;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Semana</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">`;
+  sems.forEach((s,i)=>{
+    const ativo=i===mpSemanaIdx;
+    const nValid=s.rows.filter(r=>!r.cancelada&&!r.devolucao).length;
+    const nDias=s.ini&&s.fim?Math.round((new Date(s.fim)-new Date(s.ini))/86400000)+1:7;
+    h+=`<button onclick="mpCP('semana',${i})"
+      style="background:${ativo?emp.cor+'18':'rgba(255,255,255,.03)'};border:2px solid ${ativo?emp.cor:'rgba(255,255,255,.08)'};color:${ativo?emp.cor:'#777'};padding:8px 16px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:${ativo?700:400};transition:all .15s;text-align:left">
+      <div style="font-weight:700;font-size:13px;margin-bottom:2px">${s.ini.slice(5)} → ${s.fim.slice(5)}</div>
+      <div style="font-size:10px;opacity:.7">${nValid} vendas · ${nDias}d</div>
+    </button>`;
+  });
+  h+=`</div></div>`;
+
+  const semAtual=sems[mpSemanaIdx];
+  const nDias=semAtual.ini&&semAtual.fim?Math.round((new Date(semAtual.fim)-new Date(semAtual.ini))/86400000)+1:7;
+  const rowsV=rowsSemana(mpEmpresa, mpSemanaIdx);
+  const skus=agruparRows(rowsV);
+
+  h+=`<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:12px;color:#aaa">
+    📅 <b style="color:#fff">${semAtual.ini} a ${semAtual.fim}</b> · ${nDias} dias ·
+    ${N(semAtual.rows.length)} vendas totais ·
+    <span style="color:#4ade80">${N(rowsV.length)} válidas</span> ·
+    <span style="color:#f87171">${N(semAtual.rows.filter(r=>r.cancelada).length)} canceladas</span> ·
+    <span style="color:#fbbf24">${N(semAtual.rows.filter(r=>r.devolucao).length)} devoluções</span>
+    &nbsp;· Importado em: ${semAtual.importadoEm}
+  </div>`;
+
+  h+=`<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px;padding:12px 16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:10px">
+    <input type="text" placeholder="🔍  Buscar SKU ou produto…" value="${esc(st.cpBusca)}"
+      oninput="mpCP('busca',this.value)"
+      style="flex:1;min-width:180px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#fff;padding:7px 12px;border-radius:7px;font-size:13px;outline:none">
+    <div style="width:1px;height:24px;background:rgba(255,255,255,.08)"></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:11px;color:#555;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Classe</span>
+      <div class="mp-seg">
+        ${['todas','A','B','C'].map(c=>`<button class="${st.cpClasse===c?'on':''}" onclick="mpCP('classe','${c}')">${c==='todas'?'Todas':c}</button>`).join('')}
+      </div>
+    </div>
+    <div style="width:1px;height:24px;background:rgba(255,255,255,.08)"></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:11px;color:#555;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Ordenar</span>
+      <div class="mp-seg">
+        <button class="${st.cpSort==='repor'?'on':''}" onclick="mpCP('sort','repor')">Reposição</button>
+        <button class="${st.cpSort==='receita'?'on':''}" onclick="mpCP('sort','receita')">Faturamento</button>
+        <button class="${st.cpSort==='unidades'?'on':''}" onclick="mpCP('sort','unidades')">Unidades</button>
+      </div>
+    </div>
+    <div style="width:1px;height:24px;background:rgba(255,255,255,.08)"></div>
+    <button onclick="mpExportarCompra()"
+      style="background:#1e3a5f;border:1px solid rgba(59,130,246,.4);color:#60a5fa;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;white-space:nowrap">
+      📤 Exportar Excel
+    </button>
+  </div>`;
+
+  h+=`<div style="font-size:11px;color:#555;margin-bottom:6px" id="mp-compra-info"></div>
+  <div class="mp-scroll" id="mp-compra-tbl"></div>`;
+  pg.innerHTML=h;
+  tabelaCompra(skus, nDias);
+}
+
+function tabelaCompra(skusParam, nDias){
+  const sems=semanasEmpresa(mpEmpresa);
+  if(!sems.length) return;
+  const semAtual=sems[mpSemanaIdx]||sems[0];
+  const nd=nDias||( semAtual.ini&&semAtual.fim?Math.round((new Date(semAtual.fim)-new Date(semAtual.ini))/86400000)+1:7 );
+  const skus=skusParam||agruparRows(rowsSemana(mpEmpresa, mpSemanaIdx));
+  const abc=calcCurvaABC(skus,'receita');
+
+  let f=abc;
+  if(st.cpClasse!=='todas') f=f.filter(s=>s._cls===st.cpClasse);
+  if(st.cpBusca){ const q=st.cpBusca.toLowerCase(); f=f.filter(s=>s.sku.toLowerCase().includes(q)||s.titulo.toLowerCase().includes(q)); }
+
+  f=f.map(s=>({...s, mediaDiaria:s.unidades/nd, repor7d:Math.ceil(s.unidades/nd*7)}));
+  if(st.cpSort==='repor')    f.sort((a,b)=>b.repor7d-a.repor7d);
+  if(st.cpSort==='receita')  f.sort((a,b)=>b.receita-a.receita);
+  if(st.cpSort==='unidades') f.sort((a,b)=>b.unidades-a.unidades);
+
+  const info=document.getElementById('mp-compra-info');
+  if(info) info.textContent=N(f.length)+' SKUs · Reposição = média diária × 7 dias';
+  const tbl=document.getElementById('mp-compra-tbl');
+  if(!tbl) return;
+
+  tbl.innerHTML=`<table class="mp-tbl"><thead><tr>
+    <th>#</th><th>Cls</th>
+    <th class="l" style="min-width:120px">SKU</th>
+    <th class="l" style="min-width:200px">Produto</th>
+    <th class="l">Variação</th>
+    <th>Unid. semana</th>
+    <th>Média/dia</th>
+    <th style="color:#fbbf24;font-weight:700">↻ Repor 7d</th>
+    <th>Faturamento</th>
+    <th>Preço médio</th>
+    <th style="font-size:10px">MLB</th>
+  </tr></thead><tbody>${
+  f.map((s,i)=>{
+    const cor=s._cls==='A'?'#4ade80':s._cls==='B'?'#fbbf24':'#f87171';
+    const alertaCor=s.repor7d>=10?'#fbbf24':s.repor7d>=5?'#e2e8f0':'#aaa';
+    return `<tr>
+      <td style="color:#555">${i+1}</td>
+      <td><span class="mp-cls ${s._cls}" style="color:${cor}">${s._cls}</span></td>
+      <td style="font-family:monospace;font-size:11px;font-weight:700;color:#e2e8f0">${esc(s.sku)}</td>
+      <td class="t l" style="max-width:200px;font-size:12px">${esc(s.titulo)}</td>
+      <td class="l" style="color:#888;font-size:11px">${esc(s.variacao)}</td>
+      <td>${N(s.unidades)}</td>
+      <td style="color:#aaa">${s.mediaDiaria.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})}</td>
+      <td style="font-weight:800;font-size:14px;color:${alertaCor}">${N(s.repor7d)}</td>
+      <td>${R$(s.receita)}</td>
+      <td style="color:#aaa">${R$(s.unidades?s.receita/s.unidades:0)}</td>
+      <td style="font-size:10px;color:#555">${esc(s.mlbs.slice(0,2).join(', '))}</td>
+    </tr>`;
+  }).join('')
+  }</tbody></table>`;
+}
+
+/* ── Exportar Excel ── */
+window.mpExportarCompra=function(){
+  const sems=semanasEmpresa(mpEmpresa);
+  if(!sems.length) return;
+  const semAtual=sems[mpSemanaIdx]||sems[0];
+  const nd=semAtual.ini&&semAtual.fim?Math.round((new Date(semAtual.fim)-new Date(semAtual.ini))/86400000)+1:7;
+  const skus=agruparRows(rowsSemana(mpEmpresa,mpSemanaIdx));
+  const abc=calcCurvaABC(skus,'receita');
+  const emp=EMPRESAS.find(e=>e.k===mpEmpresa)||EMPRESAS[0];
+
+  const data=abc.map((s,i)=>({
+    '#':i+1,'Classe':s._cls,'SKU':s.sku,'Produto':s.titulo,'Variação':s.variacao,
+    'MLBs':s.mlbs.join(', '),'Unidades (semana)':s.unidades,
+    'Média/dia':+( s.unidades/nd).toFixed(2),
+    'Repor 7 dias':Math.ceil(s.unidades/nd*7),
+    'Faturamento (R$)':+s.receita.toFixed(2),
+    'Preço médio (R$)':+(s.unidades?s.receita/s.unidades:0).toFixed(2),
+    '% faturamento':+s._pct.toFixed(2),'% acumulado':+s._pctAcum.toFixed(2),
+    'Semana':semAtual.ini+' a '+semAtual.fim,'Empresa':emp.nome,
+  }));
+  const ws=XLSX.utils.json_to_sheet(data);
+  const wb2=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb2,ws,'Relatório de Compra');
+  XLSX.writeFile(wb2,'relatorio_compra_'+emp.k.toLowerCase()+'_'+semAtual.ini+'.xlsx');
+};
+
+/* ── Handlers globais ── */
+window.mpSetConta=function(k,page){ mpEmpresa=k; mpSemanaIdx=0; mpRender(page); };
+window.mpABC=function(k,v){
+  if(k==='crit'){ st.abcCrit=v; renderABC(); return; }
+  if(k==='busca') st.abcBusca=v;
+  if(k==='classe') st.abcClasse=v;
+  tabelaABC();
+};
+window.mpCP=function(k,v){
+  if(k==='semana'){ mpSemanaIdx=parseInt(v)||0; renderCompra(); return; }
+  if(k==='busca') st.cpBusca=v;
+  if(k==='classe') st.cpClasse=v;
+  if(k==='sort'){ st.cpSort=v; tabelaCompra(); return; }
+  tabelaCompra();
+};
+window.mpImportar=function(evt,empresa,pagina){
+  const file=evt.target.files[0]; if(!file) return;
+  const emp=EMPRESAS.find(e=>e.k===empresa)||EMPRESAS[0];
+  lerPlanilha(file,empresa,function(total,novas,ini,fim){
+    alert('✅ '+emp.nome+': '+total+' linhas lidas.\n'+novas+' vendas novas adicionadas.\nSemana: '+ini+' a '+fim);
+    mpRender(pagina);
+  });
+};
+window.mpLimpar=function(empresa,pagina){
+  const emp=EMPRESAS.find(e=>e.k===empresa)||EMPRESAS[0];
+  if(!confirm('Limpar TODOS os dados de '+emp.nome+'?')) return;
+  if(DB[empresa]) DB[empresa]={semanas:[]};
+  salvarDB();
+  mpSemanaIdx=0;
+  mpRender(pagina);
+};
+window.mpRender=function(page){
+  if(page==='mp-abc')    renderABC();
+  if(page==='mp-compra') renderCompra();
+};
+
+})();
+</script>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     MÓDULO: CANCELAMENTO NOTA FISCAL — POR EMPRESA (VIP / VIDAL / V3)
+     Relatório Bling separado por empresa + cruzamento com dados ML
+     ═══════════════════════════════════════════════════════════════════ -->
+<script>
+(function(){
+'use strict';
+
+/* ── Empresas ── */
+const CNF_EMPRESAS = [
+  {k:'VIP',   nome:'VIP MX'},
+  {k:'VIDAL', nome:'VIDAL'},
+  {k:'V3',    nome:'V3'}
+];
+
+/* ── Active tab state ── */
+let cnfEmpresaAtiva = 'VIP';
+
+/* ── Chaves localStorage por empresa ── */
+function nfRelatorioKey(emp){ return 'nf_relatorio_v1_'+emp; }
+function nfBaixadasKey(emp){  return 'nf_baixadas_v1_'+emp;  }
+
+/* ── Storage helpers ── */
+function getNFRelatorio(emp){
+  try{ return JSON.parse(localStorage.getItem(nfRelatorioKey(emp))||'[]'); }catch(e){ return []; }
+}
+function setNFRelatorio(emp, arr){
+  try{ localStorage.setItem(nfRelatorioKey(emp), JSON.stringify(arr)); }catch(e){}
+}
+function getNFBaixadas(emp){
+  try{ return JSON.parse(localStorage.getItem(nfBaixadasKey(emp))||'{}'); }catch(e){ return {}; }
+}
+function setNFBaixada(emp, num, val){
+  const d = getNFBaixadas(emp);
+  if(val) d[num]=true; else delete d[num];
+  try{ localStorage.setItem(nfBaixadasKey(emp), JSON.stringify(d)); }catch(e){}
+}
+
+/* ── Parser do texto do relatório Bling ── */
+function parseBlingTexto(txt){
+  const linhas = txt.split('\n').map(l=>l.trim()).filter(Boolean);
+  const nfs = [];
+  for(const linha of linhas){
+    if(/número|tipo|data/i.test(linha)) continue;
+    if(/valor total/i.test(linha)) continue;
+    const m = linha.match(/^(\d{6})\s+Saída\s+(\d{2}\/\d{2}\/\d{4})\s+(.+?)\s+(Autorizada|Emitida DANFE|Cancelada|Rejeitada|Pendente)\s+([\d.,]+)\s*$/i);
+    if(!m) continue;
+    const [,num, data, cliente, situacao, valorStr] = m;
+    const usernameM = cliente.match(/\(([^)]+)\)$/);
+    const username = usernameM ? usernameM[1].toLowerCase().trim() : '';
+    const nome = cliente.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    const valor = parseFloat(valorStr.replace('.','').replace(',','.')) || 0;
+    nfs.push({ num, data, cliente: nome, username, situacao, valor });
+  }
+  return nfs;
+}
+
+/* ── Pedidos cancelados/devolvidos do ML para uma empresa ── */
+/* A planilha ML salva row.cancelada (bool) e row.devolucao (bool) */
+/* row.comprador = col AE "Dados pessoais ou da empresa" (nome limpo, sem CPF/apelido) — cruzamento com Bling */
+function getPedidosCanceladosML(empresa){
+  let DB;
+  try{ DB = JSON.parse(localStorage.getItem('mp_db_v3')||'{}'); }catch(e){ return []; }
+  const empData = DB[empresa];
+  if(!empData || !empData.semanas) return [];
+  const pedidos = [];
+  for(const sem of empData.semanas){
+    if(!sem.rows) continue;
+    for(const row of sem.rows){
+      if(row.cancelada || row.devolucao){
+        pedidos.push({
+          id:       row.id,
+          data:     row.data,
+          tipo:     row.cancelada ? 'Cancelado' : 'Devolvido',
+          sku:      row.sku,
+          titulo:   row.titulo,
+          valor:    row.receita||0,
+          comprador:String(row.comprador||'').trim().toLowerCase(),
+        });
+      }
+    }
+  }
+  return pedidos;
+}
+
+/* ── Normaliza nome para comparação (remove acentos, lowercase, trim) ── */
+function normNome(s){
+  return String(s||'').toLowerCase().trim()
+    .normalize('NFD').replace(/[̀-ͯ]/g,'')
+    .replace(/\s+/g,' ');
+}
+
+/* ── Render do conteúdo de uma empresa ── */
+function renderEmpresaContent(emp, filtDe, filtAte){
+  const nfsDados  = getNFRelatorio(emp);
+  const baixadas  = getNFBaixadas(emp);
+  const pedidosML = getPedidosCanceladosML(emp);
+
+  let DB; try{ DB=JSON.parse(localStorage.getItem('mp_db_v3')||'{}'); }catch(e){ DB={}; }
+  const temML = !!(DB[emp] && DB[emp].semanas && DB[emp].semanas.length>0);
+
+  const nfsAtivas = nfsDados.filter(n=>/(Autorizada|Emitida DANFE)/i.test(n.situacao));
+
+  /* Cruzamento: col AE "Dados pessoais ou da empresa" (nome limpo) ↔ nome do cliente no Bling
+     Lógica: nome bate por substring bidirecional (normalizado, mínimo 5 chars)
+     Valor não é usado para filtrar — receita ML (líquida) ≠ valor NF Bling (bruto)
+  */
+  const pedidosMLComNome = pedidosML.filter(p=>p.comprador && normNome(p.comprador).length>2);
+
+  function nfBateML(nf){
+    if(!pedidosMLComNome.length) return false;
+    const nomeNF = normNome(nf.cliente);
+    if(!nomeNF || nomeNF.length<5) return false;
+    for(const pedML of pedidosMLComNome){
+      const nomeML = normNome(pedML.comprador);
+      if(!nomeML || nomeML.length<5) continue;
+      if(nomeNF.includes(nomeML) || nomeML.includes(nomeNF)) return true;
+    }
+    return false;
+  }
+  const nfsParaCancelarTodas = nfsAtivas.filter(nf=>nfBateML(nf));
+
+  /* Baixadas (todas, sem filtro) */
+  const nfsBaixadasTodas = nfsAtivas.filter(nf=>baixadas[nf.num]);
+
+  const empNome = CNF_EMPRESAS.find(e=>e.k===emp).nome;
+  const fmtVal  = v => 'R$ '+v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+
+  /* ── FILTRO DE DATA — calculado ANTES dos cards ── */
+  function parseDDMMYYYY(s){
+    if(!s) return null;
+    const m = s.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+    return m ? new Date(+m[3], +m[2]-1, +m[1]) : null;
+  }
+  const todasDatas = nfsDados.map(n=>parseDDMMYYYY(n.data)).filter(Boolean);
+  const dtMinGlobal = todasDatas.length ? todasDatas.reduce((a,b)=>a<b?a:b) : null;
+  const dtMaxGlobal = todasDatas.length ? todasDatas.reduce((a,b)=>a>b?a:b) : null;
+  const fmtISO = d => d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` : '';
+
+  /* Usa valores passados pelo filtro — sem valor = sem filtro (mostra tudo) */
+  const deVal  = filtDe  !== undefined ? filtDe  : '';
+  const ateVal = filtAte !== undefined ? filtAte : '';
+
+  function nfPassaFiltro(nf){
+    if(!deVal && !ateVal) return true;
+    const dt = parseDDMMYYYY(nf.data);
+    if(!dt) return true;
+    if(deVal  && dt < new Date(deVal+'T00:00:00'))  return false;
+    if(ateVal && dt > new Date(ateVal+'T23:59:59')) return false;
+    return true;
+  }
+
+  /* Listas filtradas — usadas em TODOS os cards e tabelas */
+  const nfsAtivas2       = nfsAtivas.filter(nfPassaFiltro);
+  const nfsParaCancelar2 = nfsParaCancelarTodas.filter(nfPassaFiltro);
+  const nfsBaixadas2     = nfsBaixadasTodas.filter(nfPassaFiltro);
+
+  const vlParaCancelar = nfsParaCancelar2.reduce((s,n)=>s+n.valor,0);
+  const vlBaixadas     = nfsBaixadas2.reduce((s,n)=>s+n.valor,0);
+
+  let h = '';
+
+  /* ── CARDS RESUMO (já com valores filtrados) ── */
+  h+=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px">`;
+  const cards = [
+    {label:'NFs no relatório',        val:nfsDados.length,         sub:null,                   cor:'#60a5fa'},
+    {label:'NFs ativas',              val:nfsAtivas2.length,       sub:null,                   cor:'#fbbf24'},
+    {label:'A cancelar (cruzamento)', val:nfsParaCancelar2.length, sub:fmtVal(vlParaCancelar), cor:'#f87171'},
+    {label:'Já baixadas no Bling',    val:nfsBaixadas2.length,     sub:fmtVal(vlBaixadas),     cor:'#4ade80'},
+  ];
+  for(const c of cards){
+    h+=`<div style="background:${c.cor}10;border:1px solid ${c.cor}30;border-radius:12px;padding:16px 20px">
+      <div style="font-size:28px;font-weight:900;color:${c.cor}">${c.val}</div>
+      ${c.sub ? `<div style="font-size:13px;font-weight:700;color:${c.cor};opacity:.85;margin-top:2px">${c.sub}</div>` : ''}
+      <div style="font-size:12px;color:#888;margin-top:4px">${c.label}</div>
+    </div>`;
+  }
+  h+=`</div>`;
+
+  /* ── IMPORTAR RELATÓRIO BLING ── */
+  const totalValor = nfsDados.reduce((s,n)=>s+n.valor,0);
+  h+=`<div style="background:#1a1a2e;border:1px solid #333;border-radius:14px;padding:20px;margin-bottom:24px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div>
+        <span style="font-size:16px;font-weight:700">📄 Relatório Bling — ${empNome}</span>
+        <span style="color:#666;font-size:13px;margin-left:8px">Cole o texto do PDF "Relatório de Notas Fiscais de Saída"</span>
+      </div>
+      ${nfsDados.length>0?`<button onclick="cnfLimparBling('${emp}')" style="background:#ef444420;border:1px solid #ef444440;color:#ef4444;padding:6px 14px;border-radius:8px;cursor:pointer;font-size:13px">🗑️ Limpar</button>`:''}
+    </div>
+    <textarea id="cnf-txt-${emp}" placeholder="Cole aqui o texto copiado do PDF do Bling (Ctrl+A no PDF → Ctrl+C → colar aqui)..."
+      style="width:100%;height:110px;background:#0d0d1a;border:1px solid #333;border-radius:8px;color:#ccc;padding:10px;font-size:13px;font-family:monospace;resize:vertical;box-sizing:border-box"
+    ></textarea>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:10px">
+      <button onclick="cnfImportarBling('${emp}')" style="background:#3b82f6;border:none;color:#fff;padding:8px 20px;border-radius:8px;cursor:pointer;font-weight:700;font-size:14px">
+        📥 Importar
+      </button>
+      ${nfsDados.length>0?`<span style="color:#4ade80;font-size:13px">✅ ${nfsDados.length} NFs carregadas — Total: R$ ${totalValor.toLocaleString('pt-BR',{minimumFractionDigits:2})}</span>`:'<span style="color:#666;font-size:13px">Nenhum relatório importado</span>'}
+    </div>
+  </div>`;
+
+  /* ── AVISO SEM DADOS ML ── */
+  if(!temML){
+    h+=`<div style="background:#78350f20;border:1px solid #78350f;border-radius:12px;padding:14px 18px;margin-bottom:20px;color:#fbbf24;font-size:14px">
+      ⚠️ <strong>Sem dados ML para ${empNome}.</strong> Importe a planilha desta empresa nas abas Curva ABC ou Relatório de Compra para habilitar a referência de cancelamentos.
+    </div>`;
+  }
+
+  if(nfsDados.length===0){
+    h+=`<div style="background:#1a1a2e;border:1px solid #333;border-radius:14px;padding:40px;text-align:center;color:#666">
+      <div style="font-size:40px;margin-bottom:12px">📄</div>
+      <div style="font-size:17px;font-weight:700;color:#aaa;margin-bottom:6px">Nenhum relatório importado para ${empNome}</div>
+      <div style="font-size:13px">Cole o texto do PDF "Relatório de Notas Fiscais de Saída" do Bling acima e clique em Importar.</div>
+    </div>`;
+    return h;
+  }
+
+  /* ── BARRA DE FILTRO DE DATA ── */
+  const filtId = `cnf-filt-${emp}`;
+  h+=`<div style="background:#1a1a2e;border:1px solid #333;border-radius:12px;padding:14px 20px;margin-bottom:20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+    <span style="font-size:13px;font-weight:700;color:#aaa">📅 Filtrar por data:</span>
+    <label style="font-size:12px;color:#666">De
+      <input type="date" id="${filtId}-de" value="${deVal}"
+        style="margin-left:6px;background:#0d0d1a;border:1px solid #333;color:#fff;border-radius:6px;padding:4px 8px;font-size:13px"
+        onchange="cnfAplicarFiltro('${emp}')">
+    </label>
+    <label style="font-size:12px;color:#666">Até
+      <input type="date" id="${filtId}-ate" value="${ateVal}"
+        style="margin-left:6px;background:#0d0d1a;border:1px solid #333;color:#fff;border-radius:6px;padding:4px 8px;font-size:13px"
+        onchange="cnfAplicarFiltro('${emp}')">
+    </label>
+    <button onclick="cnfAplicarFiltro('${emp}','','')"
+      style="background:#33333380;border:1px solid #444;color:#aaa;padding:4px 12px;border-radius:6px;cursor:pointer;font-size:12px">
+      Limpar filtro
+    </button>
+  </div>`;
+
+  /* ── NFs A CANCELAR — cruzamento por nome do comprador ── */
+  if(nfsParaCancelar2.length>0){
+    const pendCruz = nfsParaCancelar2.filter(nf=>!baixadas[nf.num]);
+    const vlCruz2  = nfsParaCancelar2.reduce((s,n)=>s+n.valor,0);
+    h+=`<div style="background:#1a1a2e;border:1px solid #ef444450;border-radius:14px;overflow:hidden;margin-bottom:20px">
+      <div style="padding:12px 20px;border-bottom:1px solid #2a2a3e;display:flex;align-items:center;justify-content:space-between;background:#ef444410">
+        <span style="font-size:15px;font-weight:700;color:#ef4444">🔴 NFs a Cancelar no Bling
+          <span style="background:#ef4444;color:#fff;border-radius:20px;padding:2px 10px;font-size:12px;margin-left:8px">${pendCruz.length} pendentes</span>
+          <span style="color:#fca5a5;font-size:13px;margin-left:10px">${fmtVal(vlCruz2)}</span>
+        </span>
+        <span style="color:#888;font-size:12px">Cruzamento: nome do comprador ML ↔ cliente Bling</span>
+      </div>
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+        <thead><tr style="background:#0d0d1a;text-transform:uppercase;font-size:11px;color:#666;letter-spacing:.04em">
+          <th style="padding:9px 14px;text-align:left">Nº NF</th>
+          <th style="padding:9px 14px;text-align:left">Data</th>
+          <th style="padding:9px 14px;text-align:left">Cliente / Username ML</th>
+          <th style="padding:9px 14px;text-align:right">Valor</th>
+          <th style="padding:9px 14px;text-align:center">Status</th>
+          <th style="padding:9px 14px;text-align:center">Ação</th>
+        </tr></thead><tbody>`;
+    for(const nf of nfsParaCancelar2){
+      const isB = !!baixadas[nf.num];
+      h+=`<tr style="border-top:1px solid #1e1e2e;background:${isB?'transparent':'#1a000020'}">
+        <td style="padding:9px 14px;font-weight:700;color:#fff;font-family:monospace">${nf.num}</td>
+        <td style="padding:9px 14px;color:#aaa;font-size:13px">${nf.data}</td>
+        <td style="padding:9px 14px;color:#ccc;font-size:13px">${nf.cliente}${nf.username?`<br><span style="color:#60a5fa;font-family:monospace;font-size:11px">(${nf.username})</span>`:''}</td>
+        <td style="padding:9px 14px;text-align:right;color:#fbbf24;font-weight:700">R$ ${nf.valor.toFixed(2).replace('.',',')}</td>
+        <td style="padding:9px 14px;text-align:center">
+          ${isB
+            ? `<span style="font-size:12px;padding:3px 8px;border-radius:6px;background:#4ade8020;color:#4ade80">✅ Baixado</span>`
+            : `<span style="font-size:12px;padding:3px 8px;border-radius:6px;background:#ef444420;color:#ef4444">⏳ Pendente</span>`}
+        </td>
+        <td style="padding:9px 14px;text-align:center">
+          ${isB
+            ? `<button onclick="cnfBaixar('${emp}','${nf.num}',false)" style="background:#33333380;border:1px solid #555;color:#aaa;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px">Desfazer</button>`
+            : `<button onclick="cnfBaixar('${emp}','${nf.num}',true)" style="background:#4ade8020;border:1px solid #4ade8060;color:#4ade80;padding:4px 10px;border-radius:6px;cursor:pointer;font-weight:700;font-size:12px">✓ Baixado</button>`}
+        </td>
+      </tr>`;
+    }
+    h+=`</tbody></table></div></div>`;
+  } else if(temML && pedidosML.length>0){
+    h+=`<div style="background:#15803d20;border:1px solid #15803d40;border-radius:10px;padding:12px 16px;margin-bottom:16px;color:#4ade80;font-size:13px">
+      ✅ Nenhuma NF ativa cruzou com os pedidos cancelados/devolvidos do ML para ${empNome}.
+    </div>`;
+  } else if(temML && pedidosML.length===0){
+    h+=`<div style="background:#15803d20;border:1px solid #15803d40;border-radius:10px;padding:12px 16px;margin-bottom:16px;color:#4ade80;font-size:13px">
+      ✅ Nenhum pedido cancelado/devolvido nos dados ML de ${empNome} — sem NFs a cancelar!
+    </div>`;
+  }
+
+  /* ── TODAS AS NFs ATIVAS (referência completa, colapsável) ── */
+  if(nfsAtivas2.length>0){
+    const temCruz = nfsParaCancelar2.length>0;
+    const vlAtivas2 = nfsAtivas2.reduce((s,n)=>s+n.valor,0);
+    h+=`<div style="background:#1a1a2e;border:1px solid #333;border-radius:14px;overflow:hidden;margin-bottom:24px">
+      <div style="padding:12px 20px;border-bottom:1px solid #2a2a3e;display:flex;align-items:center;justify-content:space-between;cursor:${temCruz?'pointer':'default'}"
+        ${temCruz?`onclick="const b=this.nextElementSibling;b.style.display=b.style.display==='none'?'block':'none'"`:''}
+      >
+        <span style="font-size:15px;font-weight:700">📋 Todas as NFs Ativas — ${empNome}
+          <span style="color:#666;font-size:13px;font-weight:400;margin-left:8px">${nfsAtivas2.length} ativas · ${fmtVal(vlAtivas2)}</span>
+        </span>
+        ${temCruz?`<span style="color:#555;font-size:12px">▼ expandir</span>`:''}
+      </div>
+      <div style="${temCruz?'display:none':'display:block'};overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr style="background:#0d0d1a;text-transform:uppercase;font-size:11px;color:#666">
+          <th style="padding:9px 14px;text-align:left">Nº NF</th>
+          <th style="padding:9px 14px;text-align:left">Data</th>
+          <th style="padding:9px 14px;text-align:left">Cliente (Username ML)</th>
+          <th style="padding:9px 14px;text-align:right">Valor</th>
+          <th style="padding:9px 14px;text-align:center">Ação</th>
+        </tr></thead><tbody>`;
+    for(const nf of nfsAtivas2){
+      const isB   = !!baixadas[nf.num];
+      const isCruz= nfsParaCancelar2.some(x=>x.num===nf.num);
+      h+=`<tr style="border-top:1px solid #1e1e2e${isB?';opacity:.5':''}${isCruz?';background:#ef444408':''}">
+        <td style="padding:8px 14px;font-weight:700;color:${isB?'#4ade80':isCruz?'#fca5a5':'#fff'};font-family:monospace">${nf.num}${isCruz?' 🔴':''}</td>
+        <td style="padding:8px 14px;color:#aaa;font-size:13px">${nf.data}</td>
+        <td style="padding:8px 14px;color:#ccc;font-size:13px">${nf.cliente}${nf.username?` <span style="color:#60a5fa;font-family:monospace;font-size:12px">(${nf.username})</span>`:''}</td>
+        <td style="padding:8px 14px;text-align:right;color:#fbbf24">R$ ${nf.valor.toFixed(2).replace('.',',')}</td>
+        <td style="padding:8px 14px;text-align:center">
+          ${isB
+            ? `<button onclick="cnfBaixar('${emp}','${nf.num}',false)" style="background:#33333380;border:1px solid #555;color:#aaa;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px">Desfazer</button>`
+            : `<button onclick="cnfBaixar('${emp}','${nf.num}',true)" style="background:#4ade8020;border:1px solid #4ade8060;color:#4ade80;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px">✓ Baixado</button>`}
+        </td>
+      </tr>`;
+    }
+    h+=`</tbody></table></div></div>`;
+  }
+
+  return h;
+}
+
+/* ── Aplica filtro de data re-renderizando o conteúdo da empresa ativa ── */
+window.cnfAplicarFiltro = function(emp, forceDe, forceAte){
+  const filtId = 'cnf-filt-'+emp;
+  const deVal  = forceDe  !== undefined ? forceDe  : (document.getElementById(filtId+'-de')  || {}).value  || '';
+  const ateVal = forceAte !== undefined ? forceAte : (document.getElementById(filtId+'-ate') || {}).value || '';
+  const el = document.getElementById('cnf-content-'+emp);
+  if(el) el.innerHTML = renderEmpresaContent(emp, deVal, ateVal);
+};
+
+/* ── Render principal da página com abas por empresa ── */
+function renderCancelNF(){
+  const el = document.getElementById('page-cancel-nf');
+  if(!el) return;
+
+  let h=`<div style="padding:24px;max-width:1200px">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">
+      <h2 style="margin:0;font-size:22px;font-weight:800">🚫 Cancelamento de Nota Fiscal</h2>
+    </div>
+    <p style="color:#888;margin:0 0 20px;font-size:14px">
+      Importe o relatório do Bling por empresa e identifique quais NFs precisam ser canceladas no ERP.
+    </p>`;
+
+  /* ── ABAS POR EMPRESA ── */
+  h+=`<div style="display:flex;gap:4px;margin-bottom:0;border-bottom:2px solid #2a2a3e">`;
+  for(const emp of CNF_EMPRESAS){
+    const ativo = emp.k===cnfEmpresaAtiva;
+    const nfsCount = getNFRelatorio(emp.k).length;
+    const badge = nfsCount>0?` <span style="background:${ativo?'#fff3':'#60a5fa40'};color:${ativo?'#fff':'#60a5fa'};border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700">${nfsCount}</span>`:'';
+    h+=`<button onclick="cnfSetEmpresa('${emp.k}')"
+      style="padding:10px 20px;border:none;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-weight:${ativo?'700':'500'};
+             background:${ativo?'#3b82f6':'#1a1a2e'};color:${ativo?'#fff':'#888'};
+             border-bottom:${ativo?'2px solid #3b82f6':'2px solid transparent'};margin-bottom:-2px;transition:all .15s">
+      ${emp.nome}${badge}
+    </button>`;
+  }
+  h+=`</div>`;
+
+  /* ── CONTEÚDO DA EMPRESA ATIVA ── */
+  h+=`<div style="background:#111118;border:1px solid #2a2a3e;border-top:none;border-radius:0 0 12px 12px;padding:24px;margin-bottom:0">
+    <div id="cnf-content-${cnfEmpresaAtiva}">${renderEmpresaContent(cnfEmpresaAtiva)}</div>
+  </div>`;
+
+  h+=`</div>`; /* fecha padding div */
+  el.innerHTML = h;
+}
+
+/* ── Handlers globais ── */
+window.cnfSetEmpresa = function(emp){
+  cnfEmpresaAtiva = emp;
+  renderCancelNF();
+};
+
+window.cnfImportarBling = function(emp){
+  const ta = document.getElementById('cnf-txt-'+emp);
+  if(!ta || !ta.value.trim()){ alert('Cole o texto do relatório do Bling primeiro.'); return; }
+  const nfs = parseBlingTexto(ta.value);
+  if(!nfs.length){
+    alert('Nenhuma NF encontrada no texto.\n\nVerifique se o texto está no formato correto:\n"061238  Saída  01/12/2026  Nome Cliente (username)  Autorizada  59,52"');
+    return;
+  }
+  setNFRelatorio(emp, nfs);
+  alert('✅ '+nfs.length+' notas fiscais importadas para '+CNF_EMPRESAS.find(e=>e.k===emp).nome+'!');
+  renderCancelNF();
+};
+
+window.cnfLimparBling = function(emp){
+  if(!confirm('Limpar o relatório do Bling de '+CNF_EMPRESAS.find(e=>e.k===emp).nome+'?')) return;
+  try{ localStorage.removeItem(nfRelatorioKey(emp)); }catch(e){}
+  renderCancelNF();
+};
+
+window.cnfBaixar = function(emp, num, val){
+  setNFBaixada(emp, num, val);
+  renderCancelNF();
+};
+
+/* ── Hook no setPage ── */
+const _origSetPage = window.setPage;
+window.setPage = function(p){
+  if(typeof _origSetPage === 'function') _origSetPage(p);
+  if(p === 'cancel-nf') renderCancelNF();
+};
+
+})();
+</script>
+
 </body>
 </html>
