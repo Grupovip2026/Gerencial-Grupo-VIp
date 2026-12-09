@@ -3116,9 +3116,7 @@ function renderOrc2027(){
       const cc=JSON.parse(localStorage.getItem('cc_data_v2')||'{}');
       const itau  =(cc.itau  &&cc.itau.result  &&cc.itau.result.saldoFinal  !=null)?cc.itau.result.saldoFinal  :null;
       let sicoob=(cc.sicoob&&cc.sicoob.result&&cc.sicoob.result.saldoFinal!=null)?cc.sicoob.result.saldoFinal:null;
-      // Exclui cheque especial do saldo Sicoob (limite com juros, não é saldo próprio)
-      if(sicoob!==null && cc.sicoob && cc.sicoob.result && cc.sicoob.result.chequeEspecial)
-        sicoob = sicoob - cc.sicoob.result.chequeEspecial;
+      // saldoFinal já é o Saldo Disponível do extrato (banco já descontou cheque especial)
       return {itau, sicoob, total:(itau||0)+(sicoob||0)};
     }catch(e){ return {itau:null,sicoob:null,total:0}; }
   }
@@ -4092,12 +4090,7 @@ loadData();
           CC[banco].lancamentos = p[banco].lancamentos;
           CC[banco].result      = p[banco].result || null;
           CC[banco].nome        = p[banco].nome   || '';
-          // Sicoob: recalcula saldoFinal excluindo cheque especial (limite com juros)
-          if(banco==='sicoob' && CC[banco].result){
-            const r = CC[banco].result;
-            const che = r.chequeEspecial || 0;
-            if(che > 0) r.saldoFinal = (r.saldoFinal || 0) - che;
-          }
+          // saldoFinal do Sicoob já é o Saldo Disponível correto do extrato
           ccRender(banco, CC[banco].result, CC[banco].nome, true);
         }
       });
@@ -4419,9 +4412,9 @@ loadData();
     const totalEnt = lancamentos.filter(l=>l.tipo==='entrada').reduce((s,l)=>s+l.valor,0);
     const totalSai = lancamentos.filter(l=>l.tipo==='saida').reduce((s,l)=>s+l.valor,0);
 
-    // Saldo disponível real = exclui cheque especial (limite com juros, não é saldo próprio)
+    // Saldo disponível = valor já calculado pelo banco no extrato (conta + RDC, sem subtrair cheque especial)
     const saldoFinal = saldoDisponivel !== null
-      ? saldoDisponivel - chequeEspecial
+      ? saldoDisponivel
       : saldoEmConta + saldoRDC;
 
     const saldoInicial = saldoEmConta - totalEnt + totalSai;
