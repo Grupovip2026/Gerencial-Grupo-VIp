@@ -2099,6 +2099,46 @@ window.crImportarExcel = function(input){
   reader.readAsArrayBuffer(file);
 };
 
+// ── Helpers de deduplicação do Contas a Pagar (chave = nº da NF + data) ──
+window._cpChavesDe = function(desc, data){
+  const nums = String(desc||'').match(/\d{4,}/g) || [];
+  const set = new Set(nums.map(n=>n.replace(/^0+/,'')).filter(Boolean));
+  const d = String(data||'').slice(0,10);
+  return [...set].map(n=>n+'|'+d);
+};
+// apenasNaoImportados=true ignora itens criados pela importação (usado na limpeza)
+window._cpChavesExistentes = function(apenasNaoImportados){
+  const ks = new Set();
+  let fluxo=[], manual=[];
+  try{ fluxo = JSON.parse(localStorage.getItem('fluxo_lancamentos_v1')||'[]').filter(l=>l.tipo==='SAÍDA'); }catch(e){}
+  try{ manual = JSON.parse(localStorage.getItem('cp_manual')||'[]'); }catch(e){}
+  if(apenasNaoImportados) manual = manual.filter(r=>!/^cpm_\d+_\d+$/.test(String(r.id)));
+  [...fluxo, ...manual].forEach(r=>window._cpChavesDe(r.desc, r.data).forEach(k=>ks.add(k)));
+  return ks;
+};
+// Remove da importação os itens que já existiam (e repetições dentro da própria importação)
+window.cpLimparDuplicadosImportacao = function(){
+  let manual=[];
+  try{ manual = JSON.parse(localStorage.getItem('cp_manual')||'[]'); }catch(e){}
+  const base = window._cpChavesExistentes(true);
+  const vistos = new Set();
+  const remover = [];
+  manual.forEach(r=>{
+    if(!/^cpm_\d+_\d+$/.test(String(r.id))) return;
+    const ks = window._cpChavesDe(r.desc, r.data);
+    if(ks.some(k=>base.has(k) || vistos.has(k))) remover.push(r.id);
+    else ks.forEach(k=>vistos.add(k));
+  });
+  if(!remover.length){ alert('Nenhum duplicado de importação encontrado.'); return; }
+  if(!confirm(`Foram encontrados ${remover.length} lançamentos duplicados da importação.\nRemover agora? (um backup é salvo antes)`)) return;
+  localStorage.setItem('cp_manual_backup_'+Date.now(), JSON.stringify(manual));
+  const rs = new Set(remover.map(String));
+  localStorage.setItem('cp_manual', JSON.stringify(manual.filter(r=>!rs.has(String(r.id)))));
+  alert(`✅ ${remover.length} duplicados removidos.`);
+  if(typeof cpRender==='function') cpRender();
+  if(typeof refreshFluxo==='function') refreshFluxo();
+};
+
 // ── Importar planilha de Contas a Pagar com deduplicação por NF ──
 window.cpImportarExcel = function(input){
   const file = input.files[0]; if(!file) return;
@@ -2166,22 +2206,11 @@ window.cpImportarExcel = function(input){
 
       if(!novos.length){ alert(`Nenhum lançamento válido encontrado.\nLinhas ignoradas: ${erros}`); input.value=''; return; }
 
-      // Deduplicação: carrega existentes e monta Set de chaves NF+Data já cadastradas
+      // Deduplicação: confere contra TODAS as fontes do Contas a Pagar (fluxo SAÍDA + manual)
       let existentes = [];
       try{ existentes = JSON.parse(localStorage.getItem('cp_manual')||'[]'); }catch(e){}
-
-      const chavesExistentes = new Set();
-      existentes.forEach(r=>{
-        const nf = extraiNF(r.desc||'');
-        const chave = (nf||normalize(r.desc||'').substring(0,30)) + '|' + (r.data||'');
-        chavesExistentes.add(chave);
-      });
-
-      // Filtra apenas os novos (NF+Data não cadastrada)
-      const aAdicionar = novos.filter(l => {
-        const chave = (l.nfNum||normalize(l.desc||'').substring(0,30)) + '|' + (l.data||'');
-        return !chavesExistentes.has(chave);
-      });
+      const chavesExistentes = window._cpChavesExistentes(false);
+      const aAdicionar = novos.filter(l => !window._cpChavesDe(l.desc, l.data).some(k=>chavesExistentes.has(k)));
       const duplicados = novos.length - aAdicionar.length;
 
       if(!aAdicionar.length){
@@ -6268,6 +6297,7 @@ loadData();
       📥 Importar planilha
       <input type="file" accept=".xlsx,.xls" style="display:none" onchange="cpImportarExcel(this)">
     </label>
+    <button onclick="cpLimparDuplicadosImportacao()" style="background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.4);border-radius:7px;color:#f87171;font-size:12px;font-weight:700;padding:7px 14px;cursor:pointer" title="Remove lançamentos importados que já existiam (NF + data)">🧹 Remover duplicados</button>
   </div>
 
   <!-- KPIs -->
