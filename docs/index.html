@@ -719,7 +719,7 @@ tr.highlight-row td{background:rgba(245,158,11,.06);border-bottom:1px solid rgba
           <div class="cc-saldo-value" id="cc-sal-che-sicoob" style="color:#eab308">R$ 0,00</div>
         </div>
         <div class="cc-saldo-card card-saldo-final">
-          <div class="cc-saldo-label">Saldo Disponível</div>
+          <div class="cc-saldo-label">Saldo Considerado (em conta)</div>
           <div class="cc-saldo-value cc-saldo-col" id="cc-sal-fin-sicoob">R$ 0,00</div>
         </div>
       </div>
@@ -3115,7 +3115,12 @@ function renderOrc2027(){
     try{
       const cc=JSON.parse(localStorage.getItem('cc_data_v2')||'{}');
       const itau  =(cc.itau  &&cc.itau.result  &&cc.itau.result.saldoFinal  !=null)?cc.itau.result.saldoFinal  :null;
-      let sicoob=(cc.sicoob&&cc.sicoob.result&&cc.sicoob.result.saldoFinal!=null)?cc.sicoob.result.saldoFinal:null;
+      let sicoob=null;
+      if(cc.sicoob&&cc.sicoob.result){
+        const rs=cc.sicoob.result;
+        // Saldo considerado = Saldo em conta (fallback: saldoFinal de extratos antigos)
+        sicoob = (rs.saldoEmConta!=null) ? rs.saldoEmConta : (rs.saldoFinal!=null ? rs.saldoFinal : null);
+      }
       // saldoFinal já é o Saldo Disponível do extrato (banco já descontou cheque especial)
       return {itau, sicoob, total:(itau||0)+(sicoob||0)};
     }catch(e){ return {itau:null,sicoob:null,total:0}; }
@@ -4412,10 +4417,9 @@ loadData();
     const totalEnt = lancamentos.filter(l=>l.tipo==='entrada').reduce((s,l)=>s+l.valor,0);
     const totalSai = lancamentos.filter(l=>l.tipo==='saida').reduce((s,l)=>s+l.valor,0);
 
-    // Saldo disponível = valor já calculado pelo banco no extrato (conta + RDC, sem subtrair cheque especial)
-    const saldoFinal = saldoDisponivel !== null
-      ? saldoDisponivel
-      : saldoEmConta + saldoRDC;
+    // Saldo considerado do Sicoob = SALDO EM CONTA do extrato
+    // (não inclui RDC nem cheque especial, que fazem parte do "Saldo Disponível")
+    const saldoFinal = saldoEmConta;
 
     const saldoInicial = saldoEmConta - totalEnt + totalSai;
     let saldo = saldoInicial;
@@ -4658,8 +4662,9 @@ loadData();
     }
 
     const saldoFinalEl = document.getElementById('cc-sal-fin-'+banco);
-    saldoFinalEl.textContent = fmtCC(result.saldoFinal);
-    saldoFinalEl.style.color = result.saldoFinal >= 0 ? '#38bdf8' : '#ff6b6b';
+    const _saldoExibido = (banco==='sicoob' && result.saldoEmConta!=null) ? result.saldoEmConta : result.saldoFinal;
+    saldoFinalEl.textContent = fmtCC(_saldoExibido);
+    saldoFinalEl.style.color = _saldoExibido >= 0 ? '#38bdf8' : '#ff6b6b';
 
     ccRenderTable(banco);
   }
