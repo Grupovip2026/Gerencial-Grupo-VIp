@@ -767,6 +767,17 @@ tr.highlight-row td{background:rgba(245,158,11,.06);border-bottom:1px solid rgba
 <!-- /CONTA CORRENTE -->
 
 <!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- OPERAÇÕES / METAS -->
+<div id="page-operacoes" class="page">
+  <div class="page-header"><h2>🏭 Operações</h2><p>Visão geral do atingimento das metas por função · Jan-27 a Dez-27</p></div>
+  <div id="op-overview"></div>
+</div>
+<div id="page-op-metas" class="page">
+  <div class="page-header"><h2>🎯 Metas</h2><p>Metas mensais por função · lance o resultado de cada mês e acompanhe o atingimento</p></div>
+  <div id="op-metas-body"></div>
+</div>
+<!-- /OPERAÇÕES / METAS -->
+
 <!-- MARKETING -->
 <div id="page-marketing" class="page">
   <div style="margin-bottom:22px">
@@ -7713,6 +7724,168 @@ window.setPage = function(p){
   if(p === 'cancel-nf') renderCancelNF();
 };
 
+})();
+</script>
+
+<script>
+/* ═══════════ OPERAÇÕES · METAS (jan-27 a dez-27) ═══════════ */
+(function(){
+  const MESES=['2027-01','2027-02','2027-03','2027-04','2027-05','2027-06','2027-07','2027-08','2027-09','2027-10','2027-11','2027-12'];
+  const LBL=['jan-27','fev-27','mar-27','abr-27','mai-27','jun-27','jul-27','ago-27','set-27','out-27','nov-27','dez-27'];
+  // tipo: check (✔/✖) · pct_max (≤ alvo) · pct_min (≥ alvo) · min_max (≤ alvo min) · num_min (≥ alvo) · valor (real ≥ meta do mês)
+  const CARGOS=[
+    {id:'sup',nome:'Supervisor de Operações/Estoque',icon:'🧭',metas:[
+      {id:'env',nome:'Envios incorretos',regra:'Até 3%',tipo:'pct_max',alvo:3,un:'%'},
+      {id:'limp',nome:'Limpeza e organização do espaço e estoque',regra:'Atingida / não',tipo:'check'},
+      {id:'ponto',nome:'Folha de ponto da equipe',regra:'Atingida / não',tipo:'check'},
+      {id:'assert',nome:'Assertividade do estoque',regra:'Atingida / não',tipo:'check'},
+      {id:'ctrl',nome:'Controle de estoque trimestral',regra:'Trimestral (mar, jun, set, dez)',tipo:'check',meses:[3,6,9,12]}]},
+    {id:'mkt',nome:'Analista de Contas Marketplace',icon:'🛍️',metas:[
+      {id:'rec',nome:'Recuperação das devoluções',regra:'+90%',tipo:'pct_min',alvo:90,un:'%'},
+      {id:'recl',nome:'Reclamações',regra:'Abaixo de 1%',tipo:'pct_max',alvo:1,un:'%',strict:true},
+      {id:'sla',nome:'Respostas a clientes · SLA',regra:'Até 5 minutos',tipo:'min_max',alvo:5,un:'min'},
+      {id:'anun',nome:'Criação/Edição de anúncios por dia',regra:'10 por dia',tipo:'num_min',alvo:10,un:'/dia'}]},
+    {id:'est',nome:'Estoquista',icon:'📦',metas:[
+      {id:'env',nome:'Envios incorretos',regra:'Até 1,5%',tipo:'pct_max',alvo:1.5,un:'%'},
+      {id:'limp',nome:'Limpeza e organização do espaço e estoque',regra:'Atingida / não',tipo:'check'},
+      {id:'assert',nome:'Assertividade do estoque',regra:'Atingida / não',tipo:'check'}]},
+    {id:'ven',nome:'Vendedor · Frente de loja',icon:'🏪',metas:[
+      {id:'venda',nome:'Meta de venda · loja física',regra:'Real ≥ meta do mês (R$)',tipo:'valor'},
+      {id:'org',nome:'Organização, limpeza e reposição de mercadorias',regra:'Atingida / não',tipo:'check'},
+      {id:'sla',nome:'Respostas a clientes · SLA',regra:'Até 5 minutos',tipo:'min_max',alvo:5,un:'min'}]}
+  ];
+  const KEY='op_metas_v1';
+  let S={pessoas:{},res:{}};
+  const SEL={};
+  try{const j=JSON.parse(localStorage.getItem(KEY)||'null'); if(j&&typeof j==='object'){S.pessoas=j.pessoas||{};S.res=j.res||{};}}catch(e){}
+  // Pessoas iniciais por função (só carrega se a função ainda nunca foi configurada neste navegador)
+  const INICIAIS={
+    sup:[['p_gabriel_marques','Gabriel Marques']],
+    mkt:[['p_matheus_vitor','Matheus Vitor']],
+    est:[['p_thierry_felix','Thierry Felix'],['p_gabriel_freitas','Gabriel Freitas']],
+    ven:[['p_andre_lucas','André Lucas']]
+  };
+  Object.keys(INICIAIS).forEach(cid=>{ if(S.pessoas[cid]===undefined) S.pessoas[cid]=INICIAIS[cid].map(x=>({id:x[0],nome:x[1]})); });
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const num=v=>{const s=String(v).trim(); if(!s) return NaN; return s.indexOf(',')>=0?parseFloat(s.replace(/\./g,'').replace(',','.')):parseFloat(s);};
+  const K=(c,p,m,mes)=>c+'|'+p+'|'+m+'|'+mes;
+  const pessoasDe=cid=>S.pessoas[cid]||[];
+  const idsDe=cid=>{const l=pessoasDe(cid); return l.length?l.map(p=>p.id):['_'];};
+  function ev(c,m,p,mes){
+    if(m.meses && m.meses.indexOf(+mes.slice(5))<0) return 'na';
+    const k=K(c.id,p,m.id,mes), v=S.res[k];
+    if(v===undefined||v==='') return 'pend';
+    if(m.tipo==='check') return v==='1'?'ok':(v==='0'?'no':'pend');
+    const n=num(v); if(isNaN(n)) return 'pend';
+    if(m.tipo==='valor'){const a=num(S.res[k+'|alvo']||''); if(isNaN(a)) return 'pend'; return n>=a?'ok':'no';}
+    if(m.tipo==='pct_max') return (m.strict?n<m.alvo:n<=m.alvo)?'ok':'no';
+    if(m.tipo==='pct_min') return n>=m.alvo?'ok':'no';
+    if(m.tipo==='min_max') return n<=m.alvo?'ok':'no';
+    if(m.tipo==='num_min') return n>=m.alvo?'ok':'no';
+    return 'pend';
+  }
+  function pct(c,pids,mes){
+    let ok=0,no=0;
+    pids.forEach(p=>c.metas.forEach(m=>{const e=ev(c,m,p,mes); if(e==='ok')ok++; else if(e==='no')no++;}));
+    return (ok+no)?Math.round(ok/(ok+no)*100):null;
+  }
+  const corPct=v=>v===null?'#475569':(v>=80?'#22c55e':(v>=50?'#f59e0b':'#ef4444'));
+
+  function cell(c,m,p,mes){
+    const e=ev(c,m,p,mes), k=K(c.id,p,m.id,mes), v=S.res[k]||'';
+    if(e==='na') return '<td class="op-c op-na" data-k="'+k+'">—</td>';
+    let h;
+    if(m.tipo==='check'){
+      h='<select class="op-in" onchange="opSet(\''+k+'\',this.value,this)"><option value="">—</option><option value="1"'+(v==='1'?' selected':'')+'>✔ Atingida</option><option value="0"'+(v==='0'?' selected':'')+'>✖ Não</option></select>';
+    } else if(m.tipo==='valor'){
+      h='<input class="op-in" placeholder="meta R$" value="'+esc(S.res[k+'|alvo']||'')+'" onchange="opSet(\''+k+'|alvo\',this.value,this)">'+
+        '<input class="op-in" placeholder="real R$" value="'+esc(v)+'" onchange="opSet(\''+k+'\',this.value,this)">';
+    } else {
+      h='<input class="op-in" placeholder="'+esc(m.un||'')+'" value="'+esc(v)+'" onchange="opSet(\''+k+'\',this.value,this)">';
+    }
+    return '<td class="op-c op-'+e+'" data-k="'+k+'">'+h+'</td>';
+  }
+
+  function renderCargo(c){
+    const ps=pessoasDe(c.id);
+    if(!SEL[c.id]||!(SEL[c.id]==='_'?!ps.length:ps.some(p=>p.id===SEL[c.id]))) SEL[c.id]=ps.length?ps[0].id:'_';
+    const sel=SEL[c.id];
+    const chips=ps.map(p=>'<span class="op-chip">'+esc(p.nome)+'<button title="Remover" onclick="opDelPessoa(\''+c.id+'\',\''+p.id+'\')">✕</button></span>').join('')||'<span style="color:#64748b;font-size:12px">Nenhuma pessoa cadastrada · lançamentos em “Geral”</span>';
+    const opts=ps.map(p=>'<option value="'+p.id+'"'+(p.id===sel?' selected':'')+'>'+esc(p.nome)+'</option>').join('');
+    const head='<tr><th class="op-th" style="text-align:left;min-width:260px">Meta</th>'+LBL.map(l=>'<th class="op-th">'+l+'</th>').join('')+'</tr>';
+    const rows=c.metas.map(m=>'<tr><td class="op-meta"><div>'+esc(m.nome)+'</div><div class="op-regra">'+esc(m.regra)+'</div></td>'+MESES.map(mes=>cell(c,m,sel,mes)).join('')+'</tr>').join('');
+    const foot='<tr><td class="op-meta" style="font-weight:700;color:#e2e8f0">% de atingimento</td>'+MESES.map(mes=>{const v=pct(c,[sel],mes);return '<td class="op-c" id="opf_'+c.id+'_'+mes+'" style="font-weight:700;color:'+corPct(v)+'">'+(v===null?'—':v+'%')+'</td>';}).join('')+'</tr>';
+    return '<div class="table-box op-box" id="opc_'+c.id+'">'+
+      '<div class="op-ch"><div class="chart-title" style="margin:0">'+c.icon+' '+esc(c.nome)+'</div>'+
+      '<div class="op-add"><input id="op-add-'+c.id+'" class="op-in" style="width:170px" placeholder="Nome da pessoa" onkeydown="if(event.key===\'Enter\')opAddPessoa(\''+c.id+'\')"><button class="op-btn" onclick="opAddPessoa(\''+c.id+'\')">＋ Adicionar</button></div></div>'+
+      '<div class="op-chips">'+chips+'</div>'+
+      (ps.length?'<div style="margin:10px 0"><span style="font-size:11px;color:#94a3b8;margin-right:8px">Lançando para:</span><select class="op-in" style="width:auto" onchange="opSelPessoa(\''+c.id+'\',this.value)">'+opts+'</select></div>':'')+
+      '<div style="overflow-x:auto"><table class="op-tbl"><thead>'+head+'</thead><tbody>'+rows+'</tbody><tfoot>'+foot+'</tfoot></table></div></div>';
+  }
+
+  const CSS='<style>'+
+   '.op-box{margin-bottom:18px}.op-ch{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}'+
+   '.op-add{display:flex;gap:6px;align-items:center}.op-btn{background:rgba(99,102,241,.18);border:1px solid rgba(99,102,241,.4);border-radius:7px;color:#818cf8;font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer}'+
+   '.op-chips{display:flex;gap:6px;flex-wrap:wrap}.op-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.25);color:#7dd3fc;border-radius:999px;padding:3px 6px 3px 12px;font-size:12px}'+
+   '.op-chip button{background:none;border:none;color:#94a3b8;cursor:pointer;font-size:11px}'+
+   '.op-tbl{width:100%;border-collapse:collapse;font-size:12px}.op-th{padding:8px 6px;color:#94a3b8;font-weight:600;text-align:center;white-space:nowrap}'+
+   '.op-tbl td{border-top:1px solid rgba(255,255,255,.06)}.op-meta{padding:8px 10px;color:#cbd5e1}.op-regra{font-size:11px;color:#64748b;margin-top:2px}'+
+   '.op-c{padding:4px;text-align:center;min-width:92px}.op-in{width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:6px;color:#fff;font-size:12px;padding:5px 6px;outline:none;font-family:inherit}'+
+   '.op-c .op-in+.op-in{margin-top:3px}.op-ok{background:rgba(34,197,94,.14)}.op-no{background:rgba(239,68,68,.14)}.op-na{color:#475569;opacity:.6}'+
+   '.op-ov td,.op-ov th{padding:9px 8px;text-align:center}.op-ov td:first-child,.op-ov th:first-child{text-align:left}'+
+   '</style>';
+
+  window.opSet=function(key,val,el){
+    S.res[key]=String(val).trim(); save();
+    const base=key.replace('|alvo',''); const parts=base.split('|'); // cargo|pessoa|meta|mes
+    const c=CARGOS.find(x=>x.id===parts[0]); if(!c) return;
+    const m=c.metas.find(x=>x.id===parts[2]); if(!m) return;
+    const td=el&&el.closest?el.closest('td'):null;
+    if(td){td.classList.remove('op-ok','op-no','op-pend'); td.classList.add('op-'+ev(c,m,parts[1],parts[3]));}
+    const f=document.getElementById('opf_'+c.id+'_'+parts[3]);
+    if(f){const v=pct(c,[parts[1]],parts[3]); f.textContent=v===null?'—':v+'%'; f.style.color=corPct(v);}
+  };
+  window.opAddPessoa=function(cid){
+    const inp=document.getElementById('op-add-'+cid); const nome=(inp&&inp.value||'').trim(); if(!nome) return;
+    (S.pessoas[cid]=S.pessoas[cid]||[]).push({id:'p'+Date.now().toString(36)+Math.floor(Math.random()*1000),nome:nome});
+    const novo=S.pessoas[cid][S.pessoas[cid].length-1].id;
+    // lançamentos feitos em "Geral" passam para a primeira pessoa cadastrada
+    if(S.pessoas[cid].length===1){Object.keys(S.res).forEach(k=>{if(k.indexOf(cid+'|_|')===0){S.res[cid+'|'+novo+k.slice((cid+'|_').length)]=S.res[k]; delete S.res[k];}});}
+    SEL[cid]=novo; save(); window.opMetasRender('op-metas');
+  };
+  window.opDelPessoa=function(cid,pid){
+    const p=pessoasDe(cid).find(x=>x.id===pid); if(!p) return;
+    if(!confirm('Remover '+p.nome+' e os resultados lançados para esta pessoa?')) return;
+    S.pessoas[cid]=pessoasDe(cid).filter(x=>x.id!==pid);
+    Object.keys(S.res).forEach(k=>{if(k.indexOf(cid+'|'+pid+'|')===0) delete S.res[k];});
+    save(); window.opMetasRender('op-metas');
+  };
+  window.opSelPessoa=function(cid,pid){SEL[cid]=pid; window.opMetasRender('op-metas');};
+
+  window.opMetasRender=function(p){
+    if(p==='op-metas'){
+      const el=document.getElementById('op-metas-body'); if(!el) return;
+      el.innerHTML=CSS+CARGOS.map(renderCargo).join('');
+    } else {
+      const el=document.getElementById('op-overview'); if(!el) return;
+      let nPes=0,nMet=0,soma=0,qtd=0;
+      CARGOS.forEach(c=>{nPes+=pessoasDe(c.id).length; nMet+=c.metas.length;});
+      const linhas=CARGOS.map(c=>{
+        const pids=idsDe(c.id);
+        const cels=MESES.map(mes=>{const v=pct(c,pids,mes); if(v!==null){soma+=v;qtd++;} return '<td style="font-weight:700;color:'+corPct(v)+'">'+(v===null?'—':v+'%')+'</td>';}).join('');
+        return '<tr style="border-top:1px solid rgba(255,255,255,.06)"><td style="color:#e2e8f0">'+c.icon+' '+esc(c.nome)+'</td><td style="color:#94a3b8">'+pessoasDe(c.id).length+'</td><td style="color:#94a3b8">'+c.metas.length+'</td>'+cels+'</tr>';
+      }).join('');
+      const media=qtd?Math.round(soma/qtd)+'%':'—';
+      el.innerHTML=CSS+
+       '<div class="kpis"><div class="kpi-card"><div class="kpi-label">Funções</div><div class="kpi-value" style="color:#38bdf8">'+CARGOS.length+'</div></div>'+
+       '<div class="kpi-card"><div class="kpi-label">Pessoas cadastradas</div><div class="kpi-value" style="color:#a78bfa">'+nPes+'</div></div>'+
+       '<div class="kpi-card"><div class="kpi-label">Metas acompanhadas</div><div class="kpi-value" style="color:#f59e0b">'+nMet+'</div></div>'+
+       '<div class="kpi-card"><div class="kpi-label">Atingimento médio</div><div class="kpi-value" style="color:#22c55e">'+media+'</div></div></div>'+
+       '<div class="table-box"><div class="chart-title">Atingimento das metas por função e mês</div><div style="overflow-x:auto"><table class="op-tbl op-ov"><thead><tr><th class="op-th">Função</th><th class="op-th">Pessoas</th><th class="op-th">Metas</th>'+LBL.map(l=>'<th class="op-th">'+l+'</th>').join('')+'</tr></thead><tbody>'+linhas+'</tbody></table></div>'+
+       '<p style="font-size:11px;color:#64748b;margin-top:12px">Verde ≥ 80% · amarelo ≥ 50% · vermelho abaixo de 50%. Os resultados são lançados em <a href="#" onclick="setPage(\'op-metas\');return false" style="color:#38bdf8">Metas</a>.</p></div>';
+    }
+  };
 })();
 </script>
 
